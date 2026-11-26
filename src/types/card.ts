@@ -131,6 +131,7 @@ export type ProceduralStyleType =
   | 'portal-emjanews'
   | 'portal-sylhetview'
   | 'portal-sylhettoday'
+  | 'portal-ctgpost'
   | 'quote-dramatic-gradient'
   | 'quote-arc-halftone'
   | 'quote-dark-glass-rating'

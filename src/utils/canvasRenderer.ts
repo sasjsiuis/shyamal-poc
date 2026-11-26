@@ -356,6 +356,20 @@ function getBengaliWeekdayAndDateString(): string {
   }
 }
 
+function getBengaliCommaWeekdayAndDateString(): string {
+  try {
+    const weekday = new Intl.DateTimeFormat('bn-BD', { weekday: 'long' }).format(new Date());
+    const datePart = new Intl.DateTimeFormat('bn-BD', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date());
+    return `${weekday}, ${datePart}`;
+  } catch {
+    return getBengaliDateString();
+  }
+}
+
 // Pixel-perfect procedural rendering of Green & Maroon fallback frames
 function maskMaroonBakedLogoRegion(
   ctx: CanvasRenderingContext2D,
@@ -678,6 +692,8 @@ interface ChromeLayerOpts {
   dateTextOverride?: string;
   hideDate?: boolean;
   hideFooter?: boolean;
+  hideDefaultBrand?: boolean;
+  hasCustomLogo?: boolean;
   skipPhotoDraw?: boolean;
   photoDeleted?: boolean;
   quoteSettings?: QuoteCardSettings;
@@ -3220,6 +3236,101 @@ function renderProceduralTemplateChrome(
       padX: 16,
       padY: 8,
     };
+  } else if (template.styleType === 'portal-ctgpost') {
+    // Clean white (or customizable bgPrimary) upper area above full-bleed bottom photo
+    ctx.fillStyle = pal.bgPrimary;
+    ctx.fillRect(0, 0, W, pBox.y);
+
+    const ctgDateLabel = chromeOpts?.hideDate
+      ? ''
+      : chromeOpts?.dateTextOverride !== undefined && chromeOpts.dateTextOverride.trim() !== ''
+        ? chromeOpts.dateTextOverride.trim()
+        : getBengaliCommaWeekdayAndDateString();
+    if (ctgDateLabel) {
+      ctx.save();
+      ctx.fillStyle = needsLogoContrastBadge(pal.bgPrimary) ? '#e5e7eb' : '#1f2937';
+      ctx.font = `500 28px 'Hind Siliguri', 'Kalpurush', sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ctgDateLabel, 108, 52);
+      ctx.restore();
+    }
+
+    // Left vertical accent bar beside headline
+    ctx.save();
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(34, 140, 22, 220);
+    ctx.restore();
+
+    renderChromePhoto();
+
+    if (kicker) {
+      drawDynamicBadge(ctx, kicker, pBox.x + 28, pBox.y + 24, 46, pal.badgeBg, pal.badgeText, 6, 'left', 24);
+    }
+
+    if (!chromeOpts?.hideFooter) {
+      const scrimH = 190;
+      const scrim = ctx.createLinearGradient(0, H - scrimH, 0, H);
+      scrim.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      scrim.addColorStop(0.45, 'rgba(0, 0, 0, 0.42)');
+      scrim.addColorStop(1, 'rgba(0, 0, 0, 0.80)');
+      ctx.fillStyle = scrim;
+      ctx.fillRect(0, H - scrimH, W, scrimH);
+
+      const showCircularStamp = !chromeOpts?.hideDefaultBrand && !chromeOpts?.hasCustomLogo;
+      const webUrl = template.websiteUrl?.trim() || '';
+      const footerLine = [ctaText, webUrl].filter(Boolean).join(' ');
+      const footerY = H - 56;
+      const textRightX = showCircularStamp ? W - 126 : W - 44;
+
+      if (footerLine) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 2;
+        ctx.fillStyle = pal.footerText || '#ffffff';
+        ctx.font = `600 28px 'Hind Siliguri', 'Kalpurush', 'Plus Jakarta Sans', sans-serif`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(footerLine, textRightX, footerY);
+        ctx.restore();
+      }
+
+      if (showCircularStamp) {
+        const cx = W - 76;
+        const cy = H - 56;
+        const r = 34;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `600 17px 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif`;
+        ctx.fillText('ctg', cx, cy - 11);
+        ctx.font = `700 22px Georgia, 'Noto Serif Bengali', serif`;
+        ctx.fillText('Post', cx, cy + 10);
+        ctx.restore();
+      }
+    }
+
+    return {
+      x: W - 268,
+      y: 20,
+      maxWidth: 268,
+      maxHeight: 62,
+      align: 'right',
+      surfaceIsDark: false,
+      pillRadius: 0,
+      padX: 12,
+      padY: 6,
+    };
   } else {
     // modern-inset-card
     drawRoundedRect(ctx, 28, 28, W - 56, H - 56, 28);
@@ -3478,7 +3589,8 @@ function isBuiltInPortalLogoTemplate(styleType: ProceduralStyleType): boolean {
     styleType === 'portal-protidiner-split' ||
     styleType === 'portal-emjanews' ||
     styleType === 'portal-sylhetview' ||
-    styleType === 'portal-sylhettoday'
+    styleType === 'portal-sylhettoday' ||
+    styleType === 'portal-ctgpost'
   );
 }
 
@@ -3512,7 +3624,8 @@ function drawPortalDefaultLogo(
   H: number,
   slot: BrandLogoSlot,
   styleType: ProceduralStyleType,
-  logoSettings: LogoSettings
+  logoSettings: LogoSettings,
+  accentColor?: string
 ): RectBox {
   const userScale = Math.max(0.25, Math.min(2.0, (logoSettings.scale || 100) / 100));
   const shape: LogoShape = logoSettings.shape ?? 'original';
@@ -3871,6 +3984,35 @@ function drawPortalDefaultLogo(
     ctx.font = `500 ${(10.5 * u).toFixed(1)}px 'Kalpurush', 'Hind Siliguri', sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText('সংবাদ • মতামত • বিশ্লেষণ', tx + (wSyl + w24) / 2, cy + 22 * u);
+    ctx.restore();
+  } else if (styleType === 'portal-ctgpost') {
+    const badgeFill = accentColor || '#d34329';
+    if (!showBadge) {
+      ctx.save();
+      ctx.fillStyle = badgeFill;
+      ctx.fillRect(lx, ly, drawW, drawH);
+      ctx.restore();
+    }
+
+    ctx.save();
+    const ctgSize = 37 * u;
+    const postSize = 44 * u;
+    ctx.font = `500 ${ctgSize.toFixed(1)}px 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif`;
+    const wCtg = ctx.measureText('ctg').width;
+    ctx.font = `700 ${postSize.toFixed(1)}px Georgia, 'Noto Serif Bengali', serif`;
+    const wPost = ctx.measureText('Post').width;
+    const gap = 8 * u;
+    const totalW = wCtg + gap + wPost;
+    const startX = logoCenterX - totalW / 2;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = `500 ${ctgSize.toFixed(1)}px 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif`;
+    ctx.fillText('ctg', startX, logoCenterY - 1 * u);
+
+    ctx.font = `700 ${postSize.toFixed(1)}px Georgia, 'Noto Serif Bengali', serif`;
+    ctx.fillText('Post', startX + wCtg + gap, logoCenterY + 1 * u);
     ctx.restore();
   }
 
@@ -4337,6 +4479,8 @@ export function renderNewsCard(opts: RenderCardOptions): RenderedLayoutMetrics {
             dateTextOverride,
             hideDate: !isLayerVisible('date-badge'),
             hideFooter: !isLayerVisible('footer'),
+            hideDefaultBrand: effectiveHideDefaultBrand,
+            hasCustomLogo,
             skipPhotoDraw: !canProceduralChromeDrawPhotoInline,
             photoDeleted,
             quoteSettings,
@@ -4542,7 +4686,15 @@ export function renderNewsCard(opts: RenderCardOptions): RenderedLayoutMetrics {
       } else if (hasCustomLogo && logoImg) {
         logoHitBox = drawUnifiedBrandLogo(ctx, W, H, brandSlot, logoImg, logoSettings);
       } else if (!logoSettings.hideDefaultBrand && isBuiltInPortalLogoTemplate(template.styleType)) {
-        logoHitBox = drawPortalDefaultLogo(ctx, W, H, brandSlot, template.styleType, logoSettings);
+        logoHitBox = drawPortalDefaultLogo(
+          ctx,
+          W,
+          H,
+          brandSlot,
+          template.styleType,
+          logoSettings,
+          template.palette?.accent
+        );
       } else if (!logoSettings.hideDefaultBrand && officialLogoImg && officialLogoImg.naturalWidth > 0) {
         logoHitBox = drawUnifiedBrandLogo(ctx, W, H, brandSlot, officialLogoImg, logoSettings);
       }

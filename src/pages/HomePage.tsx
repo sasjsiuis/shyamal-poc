@@ -1,26 +1,35 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUpRight,
+  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
+  Crown,
   Download,
   Image as ImageIcon,
   LayoutGrid,
   Link2,
+  MessageCircle,
   Pencil,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Type,
   Wand2,
+  X,
 } from 'lucide-react';
 import { Footer } from '../components/Footer';
 import { Navbar } from '../components/Navbar';
 import { TemplatePreviewCanvas } from '../components/TemplatePreviewCanvas';
 import { useToast } from '../components/Toast';
+import {
+  PRICING_PLANS,
+  WHATSAPP_DISPLAY_PHONE,
+  buildWhatsAppUpgradeUrl,
+} from '../data/pricingPlans';
 import { ALL_TEMPLATES, PSD_GREEN_TEMPLATE } from '../data/templates';
 import type { SavedProject } from '../types/project';
 import { sanitizeUrlInput } from '../utils/newsExtractor';
@@ -57,12 +66,14 @@ const HERO_SHOWCASE_IDS = [
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { showToast } = useToast();
   const [heroUrl, setHeroUrl] = useState('');
   const [recentProjects, setRecentProjects] = useState<SavedProject[]>([]);
   const [creatingId, setCreatingId] = useState<string | null>(null);
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
   const [isHeroHovered, setIsHeroHovered] = useState(false);
+  const [showFreeNotice, setShowFreeNotice] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +84,23 @@ export const HomePage: React.FC = () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (location.hash === '#upgrade') {
+      const timer = window.setTimeout(() => {
+        document.getElementById('upgrade')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+      return () => window.clearTimeout(timer);
+    }
+  }, [location.hash]);
+
+  const scrollToUpgradeSection = (e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    document.getElementById('upgrade')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.location.hash !== '#upgrade') {
+      window.history.replaceState(null, '', '#upgrade');
+    }
+  };
 
   const heroShowcaseTemplates = useMemo(() => {
     const picked = HERO_SHOWCASE_IDS.map((id) => ALL_TEMPLATES.find((t) => t.id === id)).filter(
@@ -142,6 +170,47 @@ export const HomePage: React.FC = () => {
       <Navbar />
 
       <main className="flex-1">
+        {/* Free Trial Notice Banner */}
+        {showFreeNotice && (
+          <div
+            role="region"
+            aria-label="ফ্রি ব্যবহারের নোটিশ"
+            className="border-b border-amber-200/90 bg-amber-50/85 dark:border-amber-900/50 dark:bg-amber-950/30"
+          >
+            <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:flex-nowrap sm:px-6">
+              <div className="flex min-w-0 items-center gap-2.5 text-[13.5px] leading-snug text-[#0F172A] dark:text-slate-100">
+                <Calendar className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                <p className="min-w-0">
+                  <span className="font-semibold">৩ ডিসেম্বর পর্যন্ত সম্পূর্ণ ফ্রি ব্যবহার করুন</span>
+                  <span className="hidden text-[#64748B] sm:inline dark:text-slate-300">
+                    {' '}
+                    · এরপর নিরবচ্ছিন্ন ব্যবহারের জন্য পছন্দের প্যাকেজে আপগ্রেড করুন
+                  </span>
+                </p>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href="#upgrade"
+                  onClick={scrollToUpgradeSection}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-300/90 bg-white px-3 text-[13px] font-semibold text-[#0F172A] shadow-2xs transition-colors duration-150 hover:bg-amber-100/70 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/50 dark:border-amber-800/70 dark:bg-[#111827] dark:text-slate-100 dark:hover:bg-amber-950/60"
+                >
+                  <span>আপগ্রেড দেখুন</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-[#4F46E5] dark:text-indigo-400" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setShowFreeNotice(false)}
+                  aria-label="নোটিশ বন্ধ করুন"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#64748B] transition-colors duration-150 hover:bg-amber-200/60 hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/50 dark:text-slate-400 dark:hover:bg-amber-900/40 dark:hover:text-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Hero Section */}
         <section className="hero-grid-bg border-b border-[#E5E7EB] dark:border-[#1F2937]">
           <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.08fr_0.92fr] lg:py-20">
@@ -202,7 +271,7 @@ export const HomePage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-[#64748B] dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-4 w-4 text-[#10B981]" />
-                  <span>সম্পূর্ণ ফ্রি</span>
+                  <span>৩ ডিসেম্বর পর্যন্ত ফ্রি</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-4 w-4 text-[#10B981]" />
@@ -590,15 +659,124 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
+        {/* Upgrade & Pricing Section */}
+        <section
+          id="upgrade"
+          className="scroll-mt-20 border-t border-[#E5E7EB] bg-white/70 py-14 sm:py-16 dark:border-[#1F2937] dark:bg-[#111827]/40"
+        >
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
+            <div className="mx-auto mb-10 max-w-2xl text-center">
+              <p className="text-[13px] font-semibold text-[#4F46E5] dark:text-indigo-400">
+                আপগ্রেড প্ল্যান
+              </p>
+              <h2
+                className="mt-1 text-[26px] font-bold tracking-tight text-[#0F172A] sm:text-[32px] dark:text-slate-100"
+                style={{ textWrap: 'balance' }}
+              >
+                আপনার পেজের জন্য সেরা প্যাকেজ বেছে নিন
+              </h2>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-[#64748B] dark:text-slate-400">
+                ৩ ডিসেম্বর পর্যন্ত সম্পূর্ণ ফ্রি ব্যবহার করুন। এরপর যেকোনো প্যাকেজ চালু করতে সরাসরি
+                হোয়াটসঅ্যাপে যোগাযোগ করুন।
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3">
+              {PRICING_PLANS.map((plan) => {
+                const whatsappHref = buildWhatsAppUpgradeUrl(plan.title, plan.price);
+                return (
+                  <div
+                    key={plan.id}
+                    className={`flex flex-col justify-between rounded-xl bg-white p-6 transition-all duration-150 dark:bg-[#111827] ${
+                      plan.highlighted
+                        ? 'border-2 border-[#4F46E5] shadow-md dark:border-indigo-500'
+                        : 'border border-[#E5E7EB] shadow-[0_1px_3px_rgba(0,0,0,0.06)] hover:border-[#4F46E5]/50 dark:border-[#1F2937] dark:hover:border-indigo-500/50'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold ${
+                            plan.highlighted
+                              ? 'text-[#4F46E5] dark:text-indigo-400'
+                              : plan.isLifetime
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : 'text-[#64748B] dark:text-slate-400'
+                          }`}
+                        >
+                          {plan.isLifetime && <Crown className="h-3.5 w-3.5 shrink-0" />}
+                          <span>{plan.kicker}</span>
+                        </span>
+                      </div>
+
+                      <h3 className="mt-2 flex items-center gap-2 text-[20px] font-bold text-[#0F172A] dark:text-slate-100">
+                        <span>{plan.title}</span>
+                      </h3>
+
+                      <div className="mt-3 flex items-baseline gap-2 border-b border-[#E5E7EB] pb-5 dark:border-[#1F2937]">
+                        <span className="text-[30px] font-bold tracking-tight text-[#0F172A] tabular-nums dark:text-white">
+                          {plan.price}
+                        </span>
+                      </div>
+
+                      <ul className="mt-5 space-y-3">
+                        {plan.features.map((feat) => (
+                          <li
+                            key={feat}
+                            className="flex items-start gap-2.5 text-[14.5px] leading-relaxed text-[#0F172A] dark:text-slate-200"
+                          >
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="mt-7">
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-[14.5px] font-semibold transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/60 ${
+                          plan.highlighted
+                            ? 'bg-[#4F46E5] text-white hover:bg-[#4338CA]'
+                            : plan.isLifetime
+                              ? 'bg-[#0F172A] text-white hover:bg-slate-800 dark:bg-white dark:text-[#0F172A] dark:hover:bg-slate-200'
+                              : 'border border-[#E5E7EB] bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[#1F2937] dark:bg-[#0B0F19] dark:text-slate-100 dark:hover:bg-gray-800'
+                        }`}
+                      >
+                        <MessageCircle className="h-4 w-4 shrink-0" />
+                        <span>আপগ্রেড করুন</span>
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <p className="mt-6 text-center text-[13.5px] text-[#64748B] dark:text-slate-400">
+              যেকোনো প্রশ্ন বা কাস্টম টেমপ্লেটের জন্য সরাসরি হোয়াটসঅ্যাপ করুন:{' '}
+              <a
+                href={buildWhatsAppUpgradeUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#4F46E5] hover:underline tabular-nums dark:text-indigo-400"
+              >
+                {WHATSAPP_DISPLAY_PHONE}
+              </a>
+            </p>
+          </div>
+        </section>
+
         {/* Bottom Dark CTA Banner */}
-        <section className="mx-auto max-w-[1280px] px-4 pb-16 sm:px-6">
+        <section className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:pb-16">
           <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#111827] to-[#1E1B4B] px-6 py-9 text-white shadow-lg sm:flex-row sm:items-center sm:px-10">
             <div>
               <h2 className="text-[22px] font-bold tracking-tight sm:text-[28px]">
                 আজকের প্রথম কার্ডটা বানিয়ে ফেলুন
               </h2>
               <p className="mt-1 text-[14px] text-slate-300">
-                ফ্রি, কোনো অ্যাকাউন্ট ছাড়াই।
+                ৩ ডিসেম্বর পর্যন্ত সম্পূর্ণ ফ্রি, কোনো অ্যাকাউন্ট ছাড়াই।
               </p>
             </div>
             <Link

@@ -47,6 +47,12 @@ export const Footer: React.FC = () => {
           >
             শিখুন
           </Link>
+          <Link
+            to="/#upgrade"
+            className="transition-colors hover:text-[#0F172A] whitespace-nowrap dark:hover:text-slate-100"
+          >
+            আপগ্রেড
+          </Link>
         </div>
       </div>
     </footer>

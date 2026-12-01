@@ -1,18 +1,34 @@
 import React, { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { ArrowRight, Menu, Moon, Newspaper, Sun, X } from 'lucide-react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { ArrowRight, Crown, Menu, Moon, Newspaper, Sun, X } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
 export const Navbar: React.FC = () => {
   const { isDark, toggleDark } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const location = useLocation();
 
-  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex items-center rounded-lg px-3 py-1.5 text-[14px] font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/50 ${
+  const isUpgradeActive = location.pathname === '/' && location.hash === '#upgrade';
+
+  const navLinkStyle = (isActive: boolean) =>
+    `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[14px] font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/50 ${
       isActive
         ? 'bg-[#EEF2FF] text-[#4F46E5] font-semibold dark:bg-indigo-950/70 dark:text-indigo-300'
         : 'text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100/70 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-gray-800/70'
     }`;
+
+  const navLinkClass = ({ isActive }: { isActive: boolean }) => navLinkStyle(isActive);
+
+  const handleUpgradeClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    setMobileMenuOpen(false);
+    if (location.pathname === '/') {
+      e.preventDefault();
+      document.getElementById('upgrade')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (window.location.hash !== '#upgrade') {
+        window.history.replaceState(null, '', '#upgrade');
+      }
+    }
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md dark:border-[#1F2937] dark:bg-[#111827]/95">
@@ -30,7 +46,11 @@ export const Navbar: React.FC = () => {
 
         {/* Center/Right: Desktop Navigation */}
         <nav aria-label="প্রধান নেভিগেশন" className="hidden items-center gap-1.5 md:flex">
-          <NavLink to="/" end className={navLinkClass}>
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => navLinkStyle(isActive && !isUpgradeActive)}
+          >
             হোম
           </NavLink>
           <NavLink to="/templates" className={navLinkClass}>
@@ -42,6 +62,14 @@ export const Navbar: React.FC = () => {
           <NavLink to="/learn" className={navLinkClass}>
             শিখুন
           </NavLink>
+          <Link
+            to="/#upgrade"
+            onClick={handleUpgradeClick}
+            className={navLinkStyle(isUpgradeActive)}
+          >
+            <Crown className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            <span>আপগ্রেড</span>
+          </Link>
         </nav>
 
         {/* Right: Theme Toggle + Single Primary CTA */}
@@ -86,7 +114,7 @@ export const Navbar: React.FC = () => {
             to="/"
             end
             onClick={() => setMobileMenuOpen(false)}
-            className={navLinkClass}
+            className={({ isActive }) => navLinkStyle(isActive && !isUpgradeActive)}
           >
             হোম
           </NavLink>
@@ -111,6 +139,14 @@ export const Navbar: React.FC = () => {
           >
             শিখুন
           </NavLink>
+          <Link
+            to="/#upgrade"
+            onClick={handleUpgradeClick}
+            className={navLinkStyle(isUpgradeActive)}
+          >
+            <Crown className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            <span>আপগ্রেড</span>
+          </Link>
         </nav>
       )}
     </header>

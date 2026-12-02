@@ -19,7 +19,9 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import { EditableNumberBadge } from '../components/EditableNumberBadge';
 import { LogoEditorModal } from '../components/LogoEditorModal';
 import { RangeSlider } from '../components/RangeSlider';
+import { SubscriptionModal } from '../components/SubscriptionModal';
 import { useToast } from '../components/Toast';
+import { getOrCreateDeviceId } from '../utils/deviceStorage';
 import { EditorRightPanel, type ParsedWord } from '../components/editor/EditorRightPanel';
 import { EDITOR_TABS, EditorSidebar, type EditorTabId } from '../components/editor/EditorSidebar';
 import { EditorTopBar, type AutoSaveStatus } from '../components/editor/EditorTopBar';
@@ -296,6 +298,7 @@ export const EditorPage: React.FC = () => {
   const [exportFormat, setExportFormat] = useState<ExportFormat>('png');
   const [exportQuality, setExportQuality] = useState<number>(96);
   const [downloadDone, setDownloadDone] = useState(false);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
 
   const [subheading, setSubheading] = useState<SubheadingSettings>(DEFAULT_SUBHEADING);
   const [customTexts, setCustomTexts] = useState<CustomTextItem[]>([]);
@@ -2705,6 +2708,25 @@ export const EditorPage: React.FC = () => {
     }
   };
 
+  const requestDownloadCard = async (alsoNotifySave = false) => {
+    try {
+      const deviceId = getOrCreateDeviceId();
+      const resp = await fetch('/api/subscription/verify-download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId }),
+      });
+      const data = await resp.json();
+      if (data.allowed) {
+        handleDownloadCard(alsoNotifySave);
+      } else {
+        setShowSubscriptionModal(true);
+      }
+    } catch {
+      setShowSubscriptionModal(true);
+    }
+  };
+
   if (isInvalidNewTemplate) {
     return <Navigate to="/templates" replace />;
   }
@@ -2858,7 +2880,7 @@ export const EditorPage: React.FC = () => {
     onChangeExportFormat: setExportFormat,
     exportQuality,
     onChangeExportQuality: setExportQuality,
-    onDownload: () => handleDownloadCard(false),
+    onDownload: () => requestDownloadCard(false),
     downloadDone,
     // Layers Controls
     resolvedLayerOrder,
@@ -3041,7 +3063,7 @@ export const EditorPage: React.FC = () => {
           isLikelyValidUrl={isLikelyUrl(newsUrl)}
           exportFormat={exportFormat}
           onChangeExportFormat={setExportFormat}
-          onDownload={() => handleDownloadCard(false)}
+          onDownload={() => requestDownloadCard(false)}
           downloadDone={downloadDone}
           onUndo={performUndo}
           onRedo={performRedo}
@@ -3439,6 +3461,7 @@ export const EditorPage: React.FC = () => {
                 ref={previewCanvasRef}
                 width={effectiveTemplate.canvasWidth}
                 height={effectiveTemplate.canvasHeight}
+                onContextMenu={(e) => e.preventDefault()}
                 onMouseDown={(e) => {
                   if (isSpaceHeld || isHandMode) return;
                   startCanvasDrag(e.clientX, e.clientY);
@@ -4073,12 +4096,22 @@ export const EditorPage: React.FC = () => {
               onChangeExportFormat={setExportFormat}
               exportQuality={exportQuality}
               onChangeExportQuality={setExportQuality}
-              onExportAndSave={() => handleDownloadCard(true)}
+              onExportAndSave={() => requestDownloadCard(true)}
               downloadDone={downloadDone}
             />
           ) : null}
         </MobileBottomSheet>
       </div>
+
+      {/* Subscription Required / Upgrade / Key Activation Modal */}
+      <SubscriptionModal
+        isOpen={showSubscriptionModal}
+        onClose={() => setShowSubscriptionModal(false)}
+        onActivated={() => {
+          setShowSubscriptionModal(false);
+          showToast('সাবস্ক্রিপশন অ্যাক্টিভ হয়েছে! এখন ডাউনলোড করতে পারেন।', 'success');
+        }}
+      />
 
       {/* Mobile URL Replace Modal (<768px) */}
       <MobileUrlModal

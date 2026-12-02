@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AdminLicensesPage } from './pages/AdminLicensesPage';
 import { EditorPage } from './pages/EditorPage';
 import { HomePage } from './pages/HomePage';
 import { LearnPage } from './pages/LearnPage';
@@ -41,6 +42,7 @@ export default function App() {
       <Route path="/templates" element={<TemplatesGalleryPage />} />
       <Route path="/my-work" element={<MyWorkPage />} />
       <Route path="/learn" element={<LearnPage />} />
+      <Route path="/admin" element={<AdminLicensesPage />} />
       <Route path="/editor/:templateId" element={<EditorPage />} />
       <Route path="/editor/:templateId/:projectId" element={<EditorPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -6,6 +6,12 @@ import {
   extractNewsFromTargetUrl,
   fetchProxiedImageBuffer,
 } from './api/_lib/newsExtractor.ts';
+import {
+  activateLicenseKey,
+  checkAndUpdateDeviceSubscription,
+  getDatabase,
+  revokeLicenseKey,
+} from './api/_lib/subscriptionStore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,9 +21,40 @@ async function startServer() {
   const PORT = Number(process.env.PORT) || 3000;
 
   app.disable('x-powered-by');
+  app.use(express.json());
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true });
+  });
+
+  app.post('/api/subscription/status', (req: Request, res: Response) => {
+    const deviceId = String(req.body?.deviceId || '').trim();
+    const activeSub = checkAndUpdateDeviceSubscription(deviceId);
+    res.json({ active: Boolean(activeSub), subscription: activeSub || null });
+  });
+
+  app.post('/api/subscription/activate', (req: Request, res: Response) => {
+    const deviceId = String(req.body?.deviceId || '').trim();
+    const key = String(req.body?.key || '').trim();
+    const result = activateLicenseKey(deviceId, key);
+    res.json(result);
+  });
+
+  app.post('/api/subscription/verify-download', (req: Request, res: Response) => {
+    const deviceId = String(req.body?.deviceId || '').trim();
+    const activeSub = checkAndUpdateDeviceSubscription(deviceId);
+    res.json({ allowed: Boolean(activeSub), subscription: activeSub || null });
+  });
+
+  app.get('/api/admin/licenses', (_req: Request, res: Response) => {
+    const db = getDatabase();
+    res.json({ licenses: db.licenses, devices: db.devices });
+  });
+
+  app.post('/api/admin/revoke', (req: Request, res: Response) => {
+    const key = String(req.body?.key || '').trim();
+    const success = revokeLicenseKey(key);
+    res.json({ success, message: success ? 'লাইসেন্স সফলভাবে বাতিল করা হয়েছে।' : 'লাইসেন্স পাওয়া যায়নি।' });
   });
 
   app.get('/api/extract', async (req: Request, res: Response) => {

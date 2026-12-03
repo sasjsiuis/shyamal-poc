@@ -49,25 +49,31 @@ export function createInitialEditorState(
 ): ProjectEditorState {
   const isMaroon = template.id === PSD_MAROON_TEMPLATE.id;
   const qDef = template.defaultQuote;
+  const initialHeadline = qDef
+    ? qDef.headline
+    : template.defaultHeadline
+      ? template.defaultHeadline
+      : isMaroon
+        ? 'নাহিদ ইসলাম কোনো ব্যক্তি নন, একটি ইতিহাস : ড. ইউনূস'
+        : 'ডেঙ্গু কেড়ে নিলো আরও ৬ জনের প্রাণ';
+  const initialHighlights = qDef
+    ? qDef.highlights ?? []
+    : template.defaultHighlights
+      ? template.defaultHighlights
+      : isMaroon
+        ? [{ id: 'sample-hl-2', start: 29, end: 40, text: 'একটি ইতিহাস' }]
+        : [{ id: 'sample-hl-1', start: 16, end: 27, text: 'আরও ৬ জনের' }];
   return {
     newsUrl: initialNewsUrl,
     selectedTemplateId: template.id,
     customTemplate: template.id.startsWith('custom-') ? template : null,
-    headline: qDef
-      ? qDef.headline
-      : isMaroon
-        ? 'নাহিদ ইসলাম কোনো ব্যক্তি নন, একটি ইতিহাস : ড. ইউনূস'
-        : 'ডেঙ্গু কেড়ে নিলো আরও ৬ জনের প্রাণ',
-    highlights: qDef
-      ? qDef.highlights ?? []
-      : isMaroon
-        ? [{ id: 'sample-hl-2', start: 29, end: 40, text: 'একটি ইতিহাস' }]
-        : [{ id: 'sample-hl-1', start: 16, end: 27, text: 'আরও ৬ জনের' }],
+    headline: initialHeadline,
+    highlights: initialHighlights,
     highlightTab: 'words',
     lineMode: 'auto',
     fontSizePercent: 100,
     lineGapPercent: 92,
-    selectedFontId: qDef?.fontId || 'kalpurush',
+    selectedFontId: qDef?.fontId || template.defaultFontId || 'kalpurush',
     textOffsetX: 0,
     textOffsetY: 0,
     textShadow: false,
@@ -88,7 +94,7 @@ export function createInitialEditorState(
       shape: 'original',
     },
     subheading: {
-      text: '',
+      text: template.defaultSubheading || '',
       fontSizePercent: 100,
       color: '',
       offsetX: 0,

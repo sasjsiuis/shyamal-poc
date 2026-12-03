@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Ban, CheckCircle2, Clock, KeyRound, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Ban, CheckCircle2, Clock, KeyRound, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Footer } from '../components/Footer';
 import { Navbar } from '../components/Navbar';
 import { useToast } from '../components/Toast';
@@ -13,7 +13,7 @@ interface LicenseRecord {
   status: 'unused' | 'active' | 'expired' | 'revoked';
   activatedByDevice?: string;
   activatedAt?: string;
-  expiresAt?: string;
+  expiresAt?: string | null;
 }
 
 export const AdminLicensesPage: React.FC = () => {
@@ -25,7 +25,7 @@ export const AdminLicensesPage: React.FC = () => {
 
   const fetchLicenses = async () => {
     try {
-      const resp = await fetch('/api/admin/licenses');
+      const resp = await fetch('/api/admin/licenses', { cache: 'no-store' });
       const data = await resp.json();
       if (data && Array.isArray(data.licenses)) {
         setLicenses(data.licenses);
@@ -96,13 +96,23 @@ export const AdminLicensesPage: React.FC = () => {
             </p>
           </div>
 
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#1F2937] dark:bg-[#111827] dark:text-slate-100"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>হোমে ফিরুন</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => fetchLicenses()}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2 text-[13.5px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#1F2937] dark:bg-[#111827] dark:text-slate-100"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>রিফ্রেশ</span>
+            </button>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#1F2937] dark:bg-[#111827] dark:text-slate-100"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>হোমে ফিরুন</span>
+            </Link>
+          </div>
         </div>
 
         {/* Stats Grid */}
@@ -237,7 +247,13 @@ export const AdminLicensesPage: React.FC = () => {
                           {lic.activatedAt ? new Date(lic.activatedAt).toLocaleString('bn-BD') : '—'}
                         </td>
                         <td className="px-4 py-3 text-xs text-[#64748B] tabular-nums dark:text-slate-400">
-                          {lic.expiresAt ? new Date(lic.expiresAt).toLocaleString('bn-BD') : 'Lifetime (আজীবন)'}
+                          {lic.expiresAt
+                            ? new Date(lic.expiresAt).toLocaleString('bn-BD')
+                            : lic.plan === 'lifetime'
+                              ? 'Lifetime (আজীবন)'
+                              : lic.durationDays
+                                ? `${lic.durationDays} দিন (অ্যাক্টিভের পর)`
+                                : '—'}
                         </td>
                         <td className="px-4 py-3 text-right">
                           {!isRevoked && (

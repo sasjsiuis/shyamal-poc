@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Check, Crown, KeyRound, MessageCircle, ShieldAlert, Sparkles, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Crown, KeyRound, MessageCircle, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { PRICING_PLANS, buildWhatsAppUpgradeUrl } from '../data/pricingPlans';
 import { getOrCreateDeviceId } from '../utils/deviceStorage';
 
@@ -10,6 +10,18 @@ interface SubscriptionModalProps {
   reasonMessage?: string | null;
 }
 
+function normalizeClientKeyInput(rawValue: string): string {
+  const cleaned = rawValue
+    .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '')
+    .replace(/[‐‑‒–—―−]/g, '-')
+    .trim()
+    .toUpperCase();
+
+  const matched = cleaned.match(/\bMXB-(?:MON|3M|LIFE)-[A-Z0-9]{4}-[A-Z0-9]{4}\b/);
+  if (matched) return matched[0];
+  return cleaned.replace(/\s+/g, '');
+}
+
 export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   isOpen,
   onClose,
@@ -18,17 +30,41 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 }) => {
   const [licenseKey, setLicenseKey] = useState('');
   const [isActivating, setIsActivating] = useState(false);
+  const [hasActivated, setHasActivated] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      setLicenseKey('');
+      setIsActivating(false);
+      setHasActivated(false);
+      setMessage(null);
+    }
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleActivate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanKey = licenseKey.trim();
+    if (isActivating || hasActivated) return;
+
+    const cleanKey = normalizeClientKeyInput(licenseKey);
     if (!cleanKey) {
       setMessage({ text: 'দয়া করে আপনার লাইসেন্স কি (License Key) লিখুন।', type: 'error' });
       return;
     }
+    setLicenseKey(cleanKey);
 
     setIsActivating(true);
     setMessage(null);
@@ -40,16 +76,31 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deviceId, key: cleanKey }),
       });
-      const data = await resp.json();
 
-      if (data.success) {
+      const rawText = await resp.text();
+      let data: { success?: boolean; message?: string } = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = {};
+      }
+
+      if (resp.ok && data.success) {
+        setHasActivated(true);
         setMessage({ text: data.message || 'সাবস্ক্রিপশন সফলভাবে অ্যাক্টিভ হয়েছে!', type: 'success' });
-        window.setTimeout(() => {
+        closeTimerRef.current = window.setTimeout(() => {
+          closeTimerRef.current = null;
           onActivated();
-          onClose();
-        }, 1200);
+        }, 900);
       } else {
-        setMessage({ text: data.message || 'অ্যাক্টিভেশন ব্যর্থ হয়েছে। সঠিক কি দিন।', type: 'error' });
+        setMessage({
+          text:
+            data.message ||
+            (!resp.ok
+              ? `সার্ভার রেসপন্স ত্রুটি (${resp.status})। কিছুক্ষণ পর আবার চেষ্টা করুন।`
+              : 'অ্যাক্টিভেশন ব্যর্থ হয়েছে। সঠিক কি দিন।'),
+          type: 'error',
+        });
       }
     } catch {
       setMessage({ text: 'সার্ভারে সংযোগ স্থাপন করা যায়নি। আবার চেষ্টা করুন।', type: 'error' });
@@ -148,7 +199,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             Enter License Key (লাইসেন্স কি বসান)
           </label>
           <p className="mt-0.5 text-[12px] text-[#64748B] dark:text-slate-400">
-            আপনার কেনা ৩০-ডিজিট বা ইউনিক লাইসেন্স কি এখানে দিয়ে অ্যাক্টিভ করুন।
+            আপনার কেনা ইউনিক লাইসেন্স কি এখানে দিয়ে অ্যাক্টিভ করুন।
           </p>
 
           <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
@@ -164,11 +215,17 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             </div>
             <button
               type="submit"
-              disabled={isActivating}
+              disabled={isActivating || hasActivated}
               className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#10B981] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-emerald-600 disabled:opacity-60"
             >
               <Sparkles className="h-4 w-4" />
-              <span>{isActivating ? 'অ্যাক্টিভ হচ্ছে...' : 'Activate Subscription'}</span>
+              <span>
+                {isActivating
+                  ? 'অ্যাক্টিভ হচ্ছে...'
+                  : hasActivated
+                    ? 'অ্যাক্টিভ হয়েছে ✓'
+                    : 'Activate Subscription'}
+              </span>
             </button>
           </div>
 

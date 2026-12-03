@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 export interface LicenseKeyRecord {
@@ -30,8 +31,12 @@ interface DatabaseSchema {
   devices: Record<string, DeviceSubscription>;
 }
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const DB_FILE = path.join(DATA_DIR, 'licenses.json');
+const PRIMARY_DATA_DIR = path.join(process.cwd(), 'data');
+const PRIMARY_DB_FILE = path.join(PRIMARY_DATA_DIR, 'licenses.json');
+const TMP_DATA_DIR = path.join(os.tmpdir(), 'mxb-photocard-data');
+const TMP_DB_FILE = path.join(TMP_DATA_DIR, 'licenses.json');
+
+let memoryFallbackDb: DatabaseSchema | null = null;
 
 const INITIAL_KEYS: Array<{ key: string; plan: 'monthly' | 'quarterly' | 'lifetime'; planName: string; durationDays: number | null }> = [
   // 10 Monthly Keys
@@ -71,43 +76,100 @@ const INITIAL_KEYS: Array<{ key: string; plan: 'monthly' | 'quarterly' | 'lifeti
   { key: 'MXB-LIFE-0Q51-D8N4', plan: 'lifetime', planName: 'Lifetime Subscription', durationDays: null },
 ];
 
-function ensureDb(): DatabaseSchema {
-  try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    if (fs.existsSync(DB_FILE)) {
-      const raw = fs.readFileSync(DB_FILE, 'utf-8');
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.licenses)) {
-        return parsed as DatabaseSchema;
-      }
-    }
-  } catch (err) {
-    console.error('Error reading licenses DB:', err);
+export function sanitizeDeviceId(rawDeviceId: unknown): string {
+  const cleaned = String(rawDeviceId || '')
+    .trim()
+    .slice(0, 128);
+  if (!cleaned || !/^[A-Za-z0-9_.:-]+$/.test(cleaned)) {
+    return '';
+  }
+  return cleaned;
+}
+
+export function normalizeLicenseKey(rawKey: unknown): string {
+  const cleaned = String(rawKey || '')
+    .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '')
+    .replace(/[‐‑‒–—―−]/g, '-')
+    .trim()
+    .toUpperCase();
+
+  const matchedPattern = cleaned.match(/\bMXB-(?:MON|3M|LIFE)-[A-Z0-9]{4}-[A-Z0-9]{4}\b/);
+  if (matchedPattern) {
+    return matchedPattern[0];
   }
 
-  // Initialize default DB with 30 keys
-  const initialDb: DatabaseSchema = {
+  return cleaned.replace(/\s+/g, '').slice(0, 64);
+}
+
+function createInitialDb(): DatabaseSchema {
+  return {
     licenses: INITIAL_KEYS.map((k) => ({
       ...k,
       status: 'unused',
     })),
     devices: {},
   };
+}
 
+function readJsonFile(filePath: string): DatabaseSchema | null {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const raw = fs.readFileSync(filePath, 'utf-8');
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.licenses) && parsed.devices && typeof parsed.devices === 'object') {
+      return parsed as DatabaseSchema;
+    }
+  } catch (err) {
+    console.error(`Error reading licenses DB (${filePath}):`, err);
+  }
+  return null;
+}
+
+function writeAtomic(dir: string, filePath: string, db: DatabaseSchema): boolean {
+  try {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const serialized = JSON.stringify(db, null, 2);
+    const tmpWritePath = `${filePath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmpWritePath, serialized, 'utf-8');
+    fs.renameSync(tmpWritePath, filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function ensureDb(): DatabaseSchema {
+  const primary = readJsonFile(PRIMARY_DB_FILE);
+  if (primary) {
+    memoryFallbackDb = primary;
+    return primary;
+  }
+
+  const tmp = readJsonFile(TMP_DB_FILE);
+  if (tmp) {
+    memoryFallbackDb = tmp;
+    return tmp;
+  }
+
+  if (memoryFallbackDb) {
+    return memoryFallbackDb;
+  }
+
+  const initialDb = createInitialDb();
+  memoryFallbackDb = initialDb;
   saveDb(initialDb);
   return initialDb;
 }
 
 function saveDb(db: DatabaseSchema) {
-  try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf-8');
-  } catch (err) {
-    console.error('Error writing licenses DB:', err);
+  memoryFallbackDb = db;
+  if (writeAtomic(PRIMARY_DATA_DIR, PRIMARY_DB_FILE, db)) {
+    return;
+  }
+  if (!writeAtomic(TMP_DATA_DIR, TMP_DB_FILE, db)) {
+    console.error('Error writing licenses DB to both primary and tmp paths');
   }
 }
 
@@ -116,9 +178,10 @@ export function getDatabase(): DatabaseSchema {
 }
 
 export function checkAndUpdateDeviceSubscription(deviceId: string): DeviceSubscription | null {
-  if (!deviceId) return null;
+  const safeDeviceId = sanitizeDeviceId(deviceId);
+  if (!safeDeviceId) return null;
   const db = ensureDb();
-  const sub = db.devices[deviceId];
+  const sub = db.devices[safeDeviceId];
   if (!sub) return null;
 
   if (sub.status === 'active' && sub.expiresAt) {
@@ -126,7 +189,6 @@ export function checkAndUpdateDeviceSubscription(deviceId: string): DeviceSubscr
     const expiry = new Date(sub.expiresAt);
     if (now > expiry) {
       sub.status = 'expired';
-      // Also update corresponding license status
       const lic = db.licenses.find((l) => l.key === sub.key);
       if (lic) {
         lic.status = 'expired';
@@ -139,8 +201,9 @@ export function checkAndUpdateDeviceSubscription(deviceId: string): DeviceSubscr
 }
 
 export function activateLicenseKey(deviceId: string, rawKey: string): { success: boolean; message: string; subscription?: DeviceSubscription } {
-  const cleanKey = String(rawKey || '').trim().toUpperCase();
-  if (!deviceId || !cleanKey) {
+  const safeDeviceId = sanitizeDeviceId(deviceId);
+  const cleanKey = normalizeLicenseKey(rawKey);
+  if (!safeDeviceId || !cleanKey) {
     return { success: false, message: 'সঠিক ডিভাইস আইডি বা লাইসেন্স কি প্রদান করা হয়নি।' };
   }
 
@@ -156,12 +219,33 @@ export function activateLicenseKey(deviceId: string, rawKey: string): { success:
   }
 
   if (lic.status === 'active') {
-    // Check if already activated by same device
-    if (lic.activatedByDevice === deviceId) {
-      const sub = db.devices[deviceId];
-      if (sub && sub.status === 'active') {
-        return { success: true, message: 'আপনার সাবস্ক্রিপশন ইতিমধ্যে অ্যাক্টিভ রয়েছে।', subscription: sub };
+    if (lic.expiresAt && new Date() > new Date(lic.expiresAt)) {
+      lic.status = 'expired';
+      if (lic.activatedByDevice && db.devices[lic.activatedByDevice]?.key === lic.key) {
+        db.devices[lic.activatedByDevice].status = 'expired';
       }
+      saveDb(db);
+      return { success: false, message: 'এই লাইসেন্স কিটির মেয়াদ শেষ হয়ে গেছে।' };
+    }
+
+    if (lic.activatedByDevice === safeDeviceId) {
+      const existingSub = db.devices[safeDeviceId];
+      if (existingSub && existingSub.status === 'active' && existingSub.key === lic.key) {
+        return { success: true, message: 'আপনার সাবস্ক্রিপশন ইতিমধ্যে অ্যাক্টিভ রয়েছে।', subscription: existingSub };
+      }
+      const restoredSub: DeviceSubscription = {
+        deviceId: safeDeviceId,
+        key: lic.key,
+        plan: lic.plan,
+        planName: lic.planName,
+        activatedAt: lic.activatedAt || new Date().toISOString(),
+        expiresAt: lic.expiresAt ?? null,
+        status: 'active',
+        trialCount: existingSub?.trialCount ?? 0,
+      };
+      db.devices[safeDeviceId] = restoredSub;
+      saveDb(db);
+      return { success: true, message: 'আপনার সাবস্ক্রিপশন ইতিমধ্যে অ্যাক্টিভ রয়েছে।', subscription: restoredSub };
     }
     return { success: false, message: 'এই লাইসেন্স কি ইতোমধ্যে অন্য কোনো ডিভাইসে ব্যবহার করা হয়েছে।' };
   }
@@ -181,13 +265,13 @@ export function activateLicenseKey(deviceId: string, rawKey: string): { success:
   }
 
   lic.status = 'active';
-  lic.activatedByDevice = deviceId;
+  lic.activatedByDevice = safeDeviceId;
   lic.activatedAt = now.toISOString();
   lic.expiresAt = expiresAt;
 
-  const existingTrialCount = db.devices[deviceId]?.trialCount ?? 0;
+  const existingTrialCount = db.devices[safeDeviceId]?.trialCount ?? 0;
   const subscription: DeviceSubscription = {
-    deviceId,
+    deviceId: safeDeviceId,
     key: lic.key,
     plan: lic.plan,
     planName: lic.planName,
@@ -197,19 +281,20 @@ export function activateLicenseKey(deviceId: string, rawKey: string): { success:
     trialCount: existingTrialCount,
   };
 
-  db.devices[deviceId] = subscription;
+  db.devices[safeDeviceId] = subscription;
   saveDb(db);
 
   return { success: true, message: 'অভিনন্দন! সাবস্ক্রিপশন সফলভাবে অ্যাক্টিভ হয়েছে।', subscription };
 }
 
 export function revokeLicenseKey(key: string): boolean {
+  const cleanKey = normalizeLicenseKey(key);
+  if (!cleanKey) return false;
   const db = ensureDb();
-  const lic = db.licenses.find((l) => l.key.toUpperCase() === String(key).trim().toUpperCase());
+  const lic = db.licenses.find((l) => l.key.toUpperCase() === cleanKey);
   if (!lic) return false;
 
   lic.status = 'revoked';
-  // Also deactivate device if bound
   if (lic.activatedByDevice && db.devices[lic.activatedByDevice]) {
     if (db.devices[lic.activatedByDevice].key === lic.key) {
       db.devices[lic.activatedByDevice].status = 'revoked';
@@ -226,7 +311,8 @@ export function getDeviceTrialStatus(deviceId: string): {
   trialLimit: number;
   remainingTrials: number;
 } {
-  const activeSub = checkAndUpdateDeviceSubscription(deviceId);
+  const safeDeviceId = sanitizeDeviceId(deviceId);
+  const activeSub = checkAndUpdateDeviceSubscription(safeDeviceId);
   if (activeSub) {
     return {
       active: true,
@@ -238,7 +324,7 @@ export function getDeviceTrialStatus(deviceId: string): {
   }
 
   const db = ensureDb();
-  const devRecord = deviceId ? db.devices[deviceId] : undefined;
+  const devRecord = safeDeviceId ? db.devices[safeDeviceId] : undefined;
   const used = Math.min(MAX_FREE_TRIALS, devRecord?.trialCount ?? 0);
   return {
     active: false,
@@ -258,7 +344,8 @@ export function verifyDownloadPermission(deviceId: string): {
   subscription: DeviceSubscription | null;
   message: string;
 } {
-  if (!deviceId) {
+  const safeDeviceId = sanitizeDeviceId(deviceId);
+  if (!safeDeviceId) {
     return {
       allowed: false,
       isTrial: false,
@@ -270,7 +357,7 @@ export function verifyDownloadPermission(deviceId: string): {
     };
   }
 
-  const sub = checkAndUpdateDeviceSubscription(deviceId);
+  const sub = checkAndUpdateDeviceSubscription(safeDeviceId);
   const db = ensureDb();
 
   if (sub && sub.status === 'active') {
@@ -285,10 +372,10 @@ export function verifyDownloadPermission(deviceId: string): {
     };
   }
 
-  let devRecord = db.devices[deviceId];
+  let devRecord = db.devices[safeDeviceId];
   if (!devRecord) {
     devRecord = {
-      deviceId,
+      deviceId: safeDeviceId,
       key: '',
       plan: 'monthly',
       planName: 'Trial',
@@ -297,7 +384,7 @@ export function verifyDownloadPermission(deviceId: string): {
       status: 'expired',
       trialCount: 0,
     };
-    db.devices[deviceId] = devRecord;
+    db.devices[safeDeviceId] = devRecord;
   }
 
   const currentTrials = devRecord.trialCount ?? 0;

@@ -144,13 +144,29 @@ export type ProceduralStyleType =
   | 'quote-executive-box'
   | 'quote-chamfer-political'
   | 'quote-corporate-overlap'
-  | 'quote-warm-bubble';
+  | 'quote-warm-bubble'
+  | 'yt-scrim-center-logo'
+  | 'yt-brush-bars'
+  | 'yt-gradient-left-wordmark'
+  | 'yt-dual-framed-gold'
+  | 'yt-three-panel-halftone'
+  | 'yt-crimson-broadcast'
+  | 'yt-maroon-gold-split'
+  | 'yt-top-left-tv-band'
+  | 'yt-two-tone-split-bar'
+  | 'yt-quote-portrait-split'
+  | 'yt-breaking-ribbon'
+  | 'yt-podcast-spotlight'
+  | 'yt-editorial-minimal'
+  | 'yt-sport-clash'
+  | 'yt-tech-neon';
 
 export type TemplateCategory =
   | 'সব'
+  | 'জাতীয়'
+  | 'থাম্বনেইল'
   | 'পিএসডি ডিফল্ট'
   | 'ব্রেকিং নিউজ'
-  | 'জাতীয়'
   | 'আন্তর্জাতিক'
   | 'খেলাধুলা'
   | 'অর্থনীতি'
@@ -218,6 +234,11 @@ export interface TemplateConfig {
   footerCtaText?: string;
   hasWebsiteUrl?: boolean;
   websiteUrl?: string;
+  defaultHeadline?: string;
+  defaultHighlights?: HighlightRange[];
+  defaultSubheading?: string;
+  defaultFontId?: string;
+  supportsSecondaryPhoto?: boolean;
   defaultQuote?: {
     headline: string;
     highlights?: HighlightRange[];

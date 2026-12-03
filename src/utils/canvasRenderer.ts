@@ -21,6 +21,12 @@ import {
   isQuoteStyleType,
   renderQuoteCardChrome,
 } from './quoteCardRenderer';
+import {
+  drawBrushStrokesBehindHeadline,
+  drawThumbnailDefaultLogo,
+  isThumbnailStyleType,
+  renderThumbnailChrome,
+} from './thumbnailRenderer';
 
 export interface RenderCardOptions {
   ctx: CanvasRenderingContext2D;
@@ -737,6 +743,29 @@ function renderProceduralTemplateChrome(
       skipPhotoDraw: chromeOpts?.skipPhotoDraw,
       hasLogoIntent: hasActiveLogo,
     });
+  }
+
+  if (isThumbnailStyleType(template.styleType)) {
+    return renderThumbnailChrome(
+      ctx,
+      template,
+      photoImg,
+      zoom,
+      panX,
+      panY,
+      isExport,
+      {
+        dateTextOverride: chromeOpts?.dateTextOverride,
+        hideDate: chromeOpts?.hideDate,
+        hideFooter: chromeOpts?.hideFooter,
+        hideDefaultBrand: chromeOpts?.hideDefaultBrand,
+        hasCustomLogo: chromeOpts?.hasCustomLogo,
+        skipPhotoDraw: chromeOpts?.skipPhotoDraw,
+        photoDeleted: chromeOpts?.photoDeleted,
+        secondaryPhotoImg: chromeOpts?.secondaryPhotoImg,
+        font: chromeOpts?.font,
+      }
+    );
   }
 
   const W = template.canvasWidth;
@@ -4578,6 +4607,26 @@ export function renderNewsCard(opts: RenderCardOptions): RenderedLayoutMetrics {
         const numLines = computedHeadlineLines.length;
         const firstLineCenterY = centerY - ((numLines - 1) * computedLineHeight) / 2;
 
+        if (template.styleType === 'yt-brush-bars') {
+          const lineWidths = computedHeadlineLines.map((words) =>
+            measureWordListWidth(ctx, words, computedSpaceWidth)
+          );
+          drawBrushStrokesBehindHeadline(
+            ctx,
+            lineWidths,
+            firstLineCenterY,
+            computedLineHeight,
+            isLeftAligned ? leftAnchorX : isRightAligned ? rightAnchorX : centerX,
+            resolvedAlign,
+            computedRenderFontSize,
+            template.palette?.accent || '#8b0000',
+            W
+          );
+        }
+
+        const brushContrastDark =
+          template.styleType === 'yt-brush-bars' && !isLightHexColor(textColor);
+
         for (let lineIdx = 0; lineIdx < numLines; lineIdx++) {
           const words = computedHeadlineLines[lineIdx];
           const lineW = measureWordListWidth(ctx, words, computedSpaceWidth);
@@ -4591,7 +4640,11 @@ export function renderNewsCard(opts: RenderCardOptions): RenderedLayoutMetrics {
           for (let wIdx = 0; wIdx < words.length; wIdx++) {
             const word = words[wIdx];
             for (const seg of word.segments) {
-              ctx.fillStyle = seg.highlighted ? highlightColor : textColor;
+              if (brushContrastDark && lineIdx > 0 && !seg.highlighted) {
+                ctx.fillStyle = '#ffffff';
+              } else {
+                ctx.fillStyle = seg.highlighted ? highlightColor : textColor;
+              }
               ctx.fillText(seg.text, cursorX, lineY);
               cursorX += ctx.measureText(seg.text).width;
             }
@@ -4685,6 +4738,16 @@ export function renderNewsCard(opts: RenderCardOptions): RenderedLayoutMetrics {
         };
       } else if (hasCustomLogo && logoImg) {
         logoHitBox = drawUnifiedBrandLogo(ctx, W, H, brandSlot, logoImg, logoSettings);
+      } else if (!logoSettings.hideDefaultBrand && isThumbnailStyleType(template.styleType)) {
+        logoHitBox = drawThumbnailDefaultLogo(
+          ctx,
+          W,
+          H,
+          brandSlot,
+          template.styleType,
+          logoSettings,
+          template.palette?.accent
+        );
       } else if (!logoSettings.hideDefaultBrand && isBuiltInPortalLogoTemplate(template.styleType)) {
         logoHitBox = drawPortalDefaultLogo(
           ctx,
@@ -4917,7 +4980,7 @@ export function renderLayerThumbnail(
   // Half-scale scratch canvas keeps rendering crisp & < 2ms
   const scratchScale = Math.min(0.5, 540 / Math.max(W, H));
   const sw = Math.max(240, Math.round(W * scratchScale));
-  const sh = Math.max(240, Math.round(H * scratchScale));
+  const sh = Math.max(180, Math.round(H * scratchScale));
 
   if (!cachedThumbSourceCanvas) {
     cachedThumbSourceCanvas = document.createElement('canvas');
@@ -4984,6 +5047,16 @@ export function renderLayerThumbnail(
     sctx.clearRect(0, 0, W, H);
     if (hasCustom && opts.logoImg) {
       cropBox = drawUnifiedBrandLogo(sctx, W, H, slot, opts.logoImg, { ...opts.logoSettings, x: 0, y: 0 });
+    } else if (isThumbnailStyleType(template.styleType)) {
+      cropBox = drawThumbnailDefaultLogo(
+        sctx,
+        W,
+        H,
+        slot,
+        template.styleType,
+        { ...opts.logoSettings, x: 0, y: 0 },
+        template.palette?.accent
+      );
     } else if (isBuiltInPortalLogoTemplate(template.styleType)) {
       cropBox = drawPortalDefaultLogo(sctx, W, H, slot, template.styleType, { ...opts.logoSettings, x: 0, y: 0 });
     } else if (activeLogo && activeLogo.naturalWidth > 0) {

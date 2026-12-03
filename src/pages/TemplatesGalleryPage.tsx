@@ -23,9 +23,10 @@ import {
   STYLE_TYPE_META,
   getTemplateAspectLabel,
 } from '../data/templateMetadata';
-import { ALL_TEMPLATES } from '../data/templates';
+import { ALL_TEMPLATES, TEMPLATE_CATEGORIES } from '../data/templates';
 import type { TemplateCategory, TemplateConfig, TemplateOverride } from '../types/card';
 import { createNewProject, toBengaliDigits } from '../utils/projectStorage';
+import { isThumbnailStyleType } from '../utils/thumbnailRenderer';
 
 const CATEGORY_NAMES_STORAGE_KEY = 'news_card_category_names_v1';
 const TEMPLATE_OVERRIDES_STORAGE_KEY = 'news_card_template_overrides_v1';
@@ -88,16 +89,18 @@ export const TemplatesGalleryPage: React.FC = () => {
 
   const getCategoryDisplayName = (cat: TemplateCategory): string => {
     if (cat === 'সব') return 'সব';
-    return categoryNames[cat]?.trim() || cat;
+    if (categoryNames[cat]?.trim()) return categoryNames[cat].trim();
+    if (cat === 'মতামত ও উক্তি') return 'উক্তি';
+    return cat;
   };
 
-  // Derive categories dynamically from existing template data
+  // Derive categories in canonical TEMPLATE_CATEGORIES order
   const availableCategories = useMemo<TemplateCategory[]>(() => {
     const seen = new Set<Exclude<TemplateCategory, 'সব'>>();
     for (const tpl of ALL_TEMPLATES) {
       seen.add(tpl.category);
     }
-    return ['সব', ...Array.from(seen)];
+    return TEMPLATE_CATEGORIES.filter((cat) => cat === 'সব' || seen.has(cat));
   }, []);
 
   const resolvedTemplates = useMemo(() => {
@@ -324,16 +327,30 @@ export const TemplatesGalleryPage: React.FC = () => {
           })}
         </div>
 
-        {/* Responsive Grid: 2 mobile, 3 tablet, 4 desktop */}
-        <section className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {visibleTemplates.map((tpl) => (
-            <div
-              key={tpl.id}
-              className="group relative flex flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)] transition-all duration-150 hover:border-[#4F46E5]/60 hover:shadow-md dark:border-[#1F2937] dark:bg-[#111827]"
-            >
-              {/* Thumbnail + Hover Overlay */}
-              <div className="relative overflow-hidden">
-                <TemplatePreviewCanvas template={tpl} size={360} />
+        {/* Responsive Grid: widescreen 3-col when filtering থাম্বনেইল, otherwise 2/3/4-col */}
+        <section
+          className={`mt-5 grid gap-4 ${
+            activeCategory === 'থাম্বনেইল'
+              ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+              : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'
+          }`}
+        >
+          {visibleTemplates.map((tpl) => {
+            const isLandscape = tpl.canvasWidth > tpl.canvasHeight;
+            const preserveLandscape = activeCategory === 'থাম্বনেইল';
+            return (
+              <div
+                key={tpl.id}
+                className="group relative flex flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)] transition-all duration-150 hover:border-[#4F46E5]/60 hover:shadow-md dark:border-[#1F2937] dark:bg-[#111827]"
+              >
+                {/* Thumbnail + Hover Overlay */}
+                <div className="relative overflow-hidden">
+                  <TemplatePreviewCanvas
+                    template={tpl}
+                    size={preserveLandscape ? 540 : 380}
+                    preserveAspect={preserveLandscape}
+                    fitMode={!preserveLandscape && isLandscape ? 'contain' : 'cover'}
+                  />
 
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/50 opacity-0 backdrop-blur-[1.5px] transition-opacity duration-150 group-hover:opacity-100">
                   <button
@@ -386,8 +403,9 @@ export const TemplatesGalleryPage: React.FC = () => {
                   </button>
                 </div>
               </div>
-            </div>
-          ))}
+              </div>
+            );
+          })}
 
           {filteredTemplates.length === 0 && (
             <div className="col-span-full rounded-xl border border-[#E5E7EB] bg-white py-14 text-center text-sm text-[#64748B] dark:border-[#1F2937] dark:bg-[#111827] dark:text-slate-400">
@@ -421,7 +439,11 @@ export const TemplatesGalleryPage: React.FC = () => {
             aria-modal="true"
             aria-labelledby="template-detail-title"
             onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[92vh] w-full max-w-[900px] flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-2xl dark:border-[#1F2937] dark:bg-[#111827]"
+            className={`relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-2xl dark:border-[#1F2937] dark:bg-[#111827] ${
+              inspectedTemplate.canvasWidth > inspectedTemplate.canvasHeight
+                ? 'max-w-[980px]'
+                : 'max-w-[900px]'
+            }`}
           >
             <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-3.5 sm:px-6 dark:border-[#1F2937]">
               <div className="min-w-0">
@@ -446,7 +468,13 @@ export const TemplatesGalleryPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-5 overflow-y-auto p-4 sm:p-6 md:grid-cols-[340px_1fr]">
+            <div
+              className={`grid grid-cols-1 gap-5 overflow-y-auto p-4 sm:p-6 ${
+                inspectedTemplate.canvasWidth > inspectedTemplate.canvasHeight
+                  ? 'md:grid-cols-[440px_1fr]'
+                  : 'md:grid-cols-[340px_1fr]'
+              }`}
+            >
               <div>
                 <div className="overflow-hidden rounded-xl border border-[#E5E7EB] shadow-xs dark:border-[#1F2937]">
                   <TemplatePreviewCanvas
@@ -556,15 +584,16 @@ export const TemplatesGalleryPage: React.FC = () => {
                         />
                       </div>
 
-                      {![
-                        'psd-overlay',
-                        'tv-jamuna',
-                        'paper-prothom-alo-2',
-                        'portal-jagonews',
-                        'paper-daily-star',
-                        'portal-bdnews24',
-                        'paper-ittefaq',
-                      ].includes(inspectedTemplate.styleType) && (
+                      {!isThumbnailStyleType(inspectedTemplate.styleType) &&
+                        ![
+                          'psd-overlay',
+                          'tv-jamuna',
+                          'paper-prothom-alo-2',
+                          'portal-jagonews',
+                          'paper-daily-star',
+                          'portal-bdnews24',
+                          'paper-ittefaq',
+                        ].includes(inspectedTemplate.styleType) && (
                         <div>
                           <label className="mb-1 block text-[11.5px] font-medium text-[#64748B] dark:text-slate-300">
                             নিচের ফুটার লেখা (CTA)

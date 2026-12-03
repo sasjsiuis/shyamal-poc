@@ -35,20 +35,21 @@ export const BUILTIN_FONTS: FontOption[] = [
 
 export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
   'সব',
-  'পিএসডি ডিফল্ট',
-  'ব্রেকিং নিউজ',
   'জাতীয়',
+  'থাম্বনেইল',
+  'মতামত ও উক্তি',
+  'ব্রেকিং নিউজ',
   'আন্তর্জাতিক',
   'খেলাধুলা',
   'অর্থনীতি',
   'প্রযুক্তি',
-  'মতামত ও উক্তি',
+  'পিএসডি ডিফল্ট',
+  'খবর',
+  'সারা বাংলা',
   'নাগরিক সংবাদ',
   'প্রবাসে সিলেট',
   'চাকরির খোঁজে',
-  'সারা বাংলা',
   'শিক্ষাঙ্গন',
-  'খবর',
   'নিউজফ্ল্যাশ',
   'জীবনযাপন',
   'ইসলাম',
@@ -3687,11 +3688,553 @@ export const QUOTE_POSTER_TEMPLATES: TemplateConfig[] = [
   },
 ];
 
-export const ALL_TEMPLATES: TemplateConfig[] = [
-  PSD_GREEN_TEMPLATE,
-  PSD_MAROON_TEMPLATE,
-  ...QUOTE_POSTER_TEMPLATES,
-  ...SYLHET_PORTAL_TEMPLATES,
-  ...MEDIA_SIGNATURE_TEMPLATES,
-  ...makeProceduralTemplates(),
+const YT_NEWS_PHOTO = '/assets/aistudio/5329_21a6eb86.png';
+
+interface YtSeedSpec {
+  id: string;
+  name: string;
+  styleType: TemplateConfig['styleType'];
+  defaultHeadline: string;
+  highlightWords?: string;
+  defaultSubheading?: string;
+  defaultTextColor: string;
+  defaultHighlightColor: string;
+  headlineAlign?: 'center' | 'left';
+  headlineBox: TemplateConfig['headlineBox'];
+  palette: NonNullable<TemplateConfig['palette']>;
+  kickerText?: string;
+  websiteUrl?: string;
+  defaultFontId?: string;
+  defaultPhotoSrc?: string;
+  secondaryPhotoSrc?: string;
+  supportsSecondaryPhoto?: boolean;
+}
+
+function makeYtHighlights(headline: string, phrase?: string, prefix = 'yt') {
+  if (!phrase) return [];
+  const start = headline.indexOf(phrase);
+  if (start === -1) return [];
+  return [{ id: `${prefix}-${start}`, start, end: start + phrase.length, text: phrase }];
+}
+
+function buildYoutubeThumbnailTemplates(specs: YtSeedSpec[]): TemplateConfig[] {
+  return specs.map((s) => ({
+    id: s.id,
+    name: s.name,
+    category: 'থাম্বনেইল',
+    styleType: s.styleType,
+    canvasWidth: 1280,
+    canvasHeight: 720,
+    defaultPhotoSrc: s.defaultPhotoSrc || YT_NEWS_PHOTO,
+    photoBox: { x: 0, y: 0, width: 1280, height: 720 },
+    headlineBox: s.headlineBox,
+    headlineAlign: s.headlineAlign ?? 'center',
+    defaultTextColor: s.defaultTextColor,
+    defaultHighlightColor: s.defaultHighlightColor,
+    defaultHeadline: s.defaultHeadline,
+    defaultHighlights: makeYtHighlights(s.defaultHeadline, s.highlightWords, s.id),
+    defaultSubheading: s.defaultSubheading || '',
+    defaultFontId: s.defaultFontId || 'hind-siliguri',
+    supportsSecondaryPhoto: Boolean(s.supportsSecondaryPhoto),
+    kickerText: s.kickerText ?? '',
+    footerCtaText: '',
+    hasWebsiteUrl: Boolean(s.websiteUrl),
+    websiteUrl: s.websiteUrl || '',
+    palette: s.palette,
+    defaultQuote: s.secondaryPhotoSrc
+      ? {
+          headline: s.defaultHeadline,
+          highlights: makeYtHighlights(s.defaultHeadline, s.highlightWords, s.id),
+          fontId: s.defaultFontId || 'hind-siliguri',
+          settings: {
+            secondaryPhotoSrc: s.secondaryPhotoSrc,
+          },
+        }
+      : undefined,
+  }));
+}
+
+const YT_SPECS: YtSeedSpec[] = [
+  // 1-3: Center Logo Full-Bleed Scrim (Ref #0)
+  {
+    id: 'yt-center-fire-alert',
+    name: 'সেন্টার লোগো ব্রেকিং স্ক্রিম',
+    styleType: 'yt-scrim-center-logo',
+    defaultHeadline: 'শপিং সিটিতে ভয়াবহ আগুন:',
+    defaultSubheading: 'যা জানাল ফায়ার সার্ভিস',
+    defaultTextColor: '#facc15',
+    defaultHighlightColor: '#ffffff',
+    headlineBox: { centerX: 640, centerY: 562, maxWidth: 1150, maxHeight: 112, baseFontSize: 80, singleLineFontSize: 84 },
+    palette: { bgPrimary: '#000000', bgSecondary: '#111827', accent: '#ff0000', footerBg: '#000000', footerText: '#ffffff', badgeBg: '#dc2626', badgeText: '#ffffff', borderColor: '#ffffff' },
+  },
+  {
+    id: 'yt-center-national-update',
+    name: 'সেন্টার ব্যাজ ন্যাশনাল লাইভ',
+    styleType: 'yt-scrim-center-logo',
+    defaultHeadline: 'রাজধানীতে বিশেষ অভিযান শুরু',
+    defaultSubheading: 'নিরাপত্তায় বাড়তি সতর্কতা জারি',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    highlightWords: 'বিশেষ অভিযান',
+    headlineBox: { centerX: 640, centerY: 562, maxWidth: 1150, maxHeight: 112, baseFontSize: 78, singleLineFontSize: 82 },
+    palette: { bgPrimary: '#020617', bgSecondary: '#0f172a', accent: '#ef4444', footerBg: '#020617', footerText: '#ffffff', badgeBg: '#f59e0b', badgeText: '#111827', borderColor: '#ffffff' },
+    kickerText: 'সরাসরি',
+    defaultPhotoSrc: QUOTE_BG_PHOTO,
+  },
+  {
+    id: 'yt-center-gold-cinema',
+    name: 'গোল্ড ফোকাস ডকুমেন্টারি কভার',
+    styleType: 'yt-scrim-center-logo',
+    defaultHeadline: 'হঠাৎ কেন বন্ধ হলো মহাসড়ক?',
+    defaultSubheading: 'মাঠ পর্যায়ের সর্বশেষ প্রতিবেদন',
+    defaultTextColor: '#fde047',
+    defaultHighlightColor: '#38bdf8',
+    headlineBox: { centerX: 640, centerY: 562, maxWidth: 1150, maxHeight: 112, baseFontSize: 78, singleLineFontSize: 82 },
+    palette: { bgPrimary: '#09090b', bgSecondary: '#18181b', accent: '#dc2626', footerBg: '#09090b', footerText: '#ffffff', badgeBg: '#dc2626', badgeText: '#ffffff', borderColor: '#facc15' },
+    defaultFontId: 'noto-sans-black',
+  },
+
+  // 4-6: Distressed Brush-Stroke Headline Bars (Ref #1)
+  {
+    id: 'yt-brush-crimson-fire',
+    name: 'ব্রাশ স্ট্রোক ক্রিমসন ব্রেকিং',
+    styleType: 'yt-brush-bars',
+    defaultHeadline: 'পররাষ্ট্র প্রতিমন্ত্রীর\nবাসার সামনে আগুন',
+    defaultTextColor: '#111827',
+    defaultHighlightColor: '#facc15',
+    headlineBox: { centerX: 640, centerY: 575, maxWidth: 1080, maxHeight: 205, baseFontSize: 74, singleLineFontSize: 82 },
+    palette: { bgPrimary: '#1a0505', bgSecondary: '#000000', accent: '#8b0000', footerBg: '#8b0000', footerText: '#ffffff', badgeBg: '#ea391e', badgeText: '#ffffff', borderColor: '#ffffff' },
+    defaultFontId: 'noto-serif-black',
+  },
+  {
+    id: 'yt-brush-emerald-alert',
+    name: 'এমারেল্ড ব্রাশ অ্যাকশন থাম্বনেইল',
+    styleType: 'yt-brush-bars',
+    defaultHeadline: 'অবশেষে প্রকাশ্যে এলো\nগোপন চুক্তির তথ্য',
+    defaultTextColor: '#0f172a',
+    defaultHighlightColor: '#fde047',
+    headlineBox: { centerX: 640, centerY: 575, maxWidth: 1080, maxHeight: 205, baseFontSize: 72, singleLineFontSize: 80 },
+    palette: { bgPrimary: '#022c22', bgSecondary: '#000000', accent: '#047857', footerBg: '#047857', footerText: '#ffffff', badgeBg: '#f59e0b', badgeText: '#111827', borderColor: '#ffffff' },
+    kickerText: 'এক্সক্লুসিভ',
+    defaultPhotoSrc: QUOTE_BG_PHOTO,
+  },
+  {
+    id: 'yt-brush-navy-viral',
+    name: 'নেভি ব্রাশ ভাইরাল স্টোরি',
+    styleType: 'yt-brush-bars',
+    defaultHeadline: 'মধ্যরাতে সচিবালয়ে\nজরুরি বৈঠক শুরু',
+    defaultTextColor: '#111827',
+    defaultHighlightColor: '#38bdf8',
+    headlineBox: { centerX: 640, centerY: 575, maxWidth: 1080, maxHeight: 205, baseFontSize: 72, singleLineFontSize: 80 },
+    palette: { bgPrimary: '#0f172a', bgSecondary: '#020617', accent: '#1d4ed8', footerBg: '#1d4ed8', footerText: '#ffffff', badgeBg: '#ef4444', badgeText: '#ffffff', borderColor: '#ffffff' },
+  },
+
+  // 7-9: Dual-Blend Left Wordmark Editorial (Ref #2)
+  {
+    id: 'yt-left-wordmark-orange',
+    name: 'এডিটোরিয়াল ডুয়াল ব্লেন্ড অরেঞ্জ',
+    styleType: 'yt-gradient-left-wordmark',
+    defaultHeadline: 'জীবন বাঁচাতে\nজানালা দিয়ে সাহায্যের চেষ্টা',
+    highlightWords: 'জীবন বাঁচাতে',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#f97316',
+    headlineAlign: 'left',
+    headlineBox: { centerX: 635, centerY: 574, maxWidth: 1076, maxHeight: 196, baseFontSize: 72, singleLineFontSize: 78 },
+    palette: { bgPrimary: '#1a060a', bgSecondary: '#090305', accent: '#f97316', footerBg: '#120408', footerText: '#ffffff', badgeBg: '#f97316', badgeText: '#ffffff', borderColor: '#ffffff' },
+    supportsSecondaryPhoto: true,
+    secondaryPhotoSrc: QUOTE_BG_PHOTO,
+  },
+  {
+    id: 'yt-left-wordmark-gold',
+    name: 'ইনভেস্টিগেটিভ ডার্ক অ্যাম্বার ব্লেন্ড',
+    styleType: 'yt-gradient-left-wordmark',
+    defaultHeadline: 'নতুন অর্থবছরে\nকর ছাড় পেল যেসব খাত',
+    highlightWords: 'নতুন অর্থবছরে',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    headlineAlign: 'left',
+    headlineBox: { centerX: 635, centerY: 574, maxWidth: 1076, maxHeight: 196, baseFontSize: 70, singleLineFontSize: 76 },
+    palette: { bgPrimary: '#1e1b4b', bgSecondary: '#09090b', accent: '#facc15', footerBg: '#09090b', footerText: '#ffffff', badgeBg: '#facc15', badgeText: '#111827', borderColor: '#ffffff' },
+    supportsSecondaryPhoto: true,
+    defaultPhotoSrc: QUOTE_BG_PHOTO,
+  },
+  {
+    id: 'yt-left-wordmark-cyan',
+    name: 'গ্লোবাল ওয়ার্ডমার্ক সায়ান রিপোর্ট',
+    styleType: 'yt-gradient-left-wordmark',
+    defaultHeadline: 'বিশ্ববাজারে তেলের দাম\nকমতে পারে যে কারণে',
+    highlightWords: 'বিশ্ববাজারে তেলের দাম',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#22d3ee',
+    headlineAlign: 'left',
+    headlineBox: { centerX: 635, centerY: 574, maxWidth: 1076, maxHeight: 196, baseFontSize: 68, singleLineFontSize: 74 },
+    palette: { bgPrimary: '#082f49', bgSecondary: '#020617', accent: '#22d3ee', footerBg: '#020617', footerText: '#ffffff', badgeBg: '#0ea5e9', badgeText: '#ffffff', borderColor: '#ffffff' },
+    supportsSecondaryPhoto: true,
+  },
+
+  // 10-12: Dual Framed Gold + Halftone Bottom (Ref #3)
+  {
+    id: 'yt-dual-gold-teal',
+    name: 'গোল্ড ফ্রেম ২-প্যানেল টিল',
+    styleType: 'yt-dual-framed-gold',
+    defaultHeadline: 'আল-হামরা শপিং সিটিতে আগুন\nউদ্ধারকাজ চলমান',
+    highlightWords: 'উদ্ধারকাজ চলমান',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    headlineBox: { centerX: 640, centerY: 604, maxWidth: 1180, maxHeight: 198, baseFontSize: 74, singleLineFontSize: 80 },
+    palette: { bgPrimary: '#042f2e', bgSecondary: '#020617', accent: '#2dd4bf', footerBg: '#042f2e', footerText: '#ffffff', badgeBg: '#eab308', badgeText: '#111827', borderColor: '#eab308' },
+    supportsSecondaryPhoto: true,
+    secondaryPhotoSrc: QUOTE_BG_PHOTO,
+  },
+  {
+    id: 'yt-dual-gold-crimson',
+    name: 'গোল্ড বর্ডার ২-প্যানেল ক্রিমসন',
+    styleType: 'yt-dual-framed-gold',
+    defaultHeadline: 'হঠাৎ মুখোমুখি দুই পক্ষ\nউত্তপ্ত হলো সংসদ অধিবেশন',
+    highlightWords: 'উত্তপ্ত হলো সংসদ অধিবেশন',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#fde047',
+    headlineBox: { centerX: 640, centerY: 604, maxWidth: 1180, maxHeight: 198, baseFontSize: 70, singleLineFontSize: 76 },
+    palette: { bgPrimary: '#450a0a', bgSecondary: '#09090b', accent: '#f87171', footerBg: '#450a0a', footerText: '#ffffff', badgeBg: '#dc2626', badgeText: '#ffffff', borderColor: '#facc15' },
+    kickerText: 'রাজনীতি',
+    supportsSecondaryPhoto: true,
+  },
+  {
+    id: 'yt-dual-gold-indigo',
+    name: 'গোল্ড ফ্রেম বিশ্ব সংবাদ',
+    styleType: 'yt-dual-framed-gold',
+    defaultHeadline: 'ইউরোপে নতুন ভিসা নীতি\nবাংলাদেশিদের জন্য বড় সুযোগ',
+    highlightWords: 'বাংলাদেশিদের জন্য বড় সুযোগ',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#38bdf8',
+    headlineBox: { centerX: 640, centerY: 604, maxWidth: 1180, maxHeight: 198, baseFontSize: 68, singleLineFontSize: 74 },
+    palette: { bgPrimary: '#1e1b4b', bgSecondary: '#020617', accent: '#818cf8', footerBg: '#1e1b4b', footerText: '#ffffff', badgeBg: '#2563eb', badgeText: '#ffffff', borderColor: '#f59e0b' },
+    supportsSecondaryPhoto: true,
+    defaultPhotoSrc: QUOTE_BG_PHOTO,
+  },
+
+  // 13-15: Three-Panel Triptych + Deep Navy Halftone (Ref #4)
+  {
+    id: 'yt-triptych-navy-focus',
+    name: '৩-প্যানেল ট্রিপটিক নেভি ফোকাস',
+    styleType: 'yt-three-panel-halftone',
+    defaultHeadline: 'শপিংমলে ভয়াবহ আগুন\nভেতরে আটকা অনেকে',
+    highlightWords: 'ভেতরে আটকা অনেকে',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    headlineBox: { centerX: 640, centerY: 602, maxWidth: 1120, maxHeight: 196, baseFontSize: 74, singleLineFontSize: 80 },
+    palette: { bgPrimary: '#041d56', bgSecondary: '#020e33', accent: '#ef4444', footerBg: '#020e33', footerText: '#ffffff', badgeBg: '#ef4444', badgeText: '#ffffff', borderColor: '#facc15' },
+    supportsSecondaryPhoto: true,
+    secondaryPhotoSrc: QUOTE_BG_PHOTO,
+  },
+  {
+    id: 'yt-triptych-traffic-alert',
+    name: '৩-প্যানেল মেট্রো ও সড়ক আপডেট',
+    styleType: 'yt-three-panel-halftone',
+    defaultHeadline: 'মহাসড়কে দীর্ঘ যানজট\nবিপাকে হাজারো যাত্রী',
+    highlightWords: 'বিপাকে হাজারো যাত্রী',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#fde047',
+    headlineBox: { centerX: 640, centerY: 602, maxWidth: 1120, maxHeight: 196, baseFontSize: 72, singleLineFontSize: 78 },
+    palette: { bgPrimary: '#0f172a', bgSecondary: '#020617', accent: '#f97316', footerBg: '#020617', footerText: '#ffffff', badgeBg: '#f97316', badgeText: '#ffffff', borderColor: '#facc15' },
+    kickerText: 'জনদুর্ভোগ',
+    supportsSecondaryPhoto: true,
+  },
+  {
+    id: 'yt-triptych-crimson-probe',
+    name: '৩-প্যানেল অনুসন্ধানী প্রতিবেদন',
+    styleType: 'yt-three-panel-halftone',
+    defaultHeadline: 'সিন্ডিকেটের নতুন কৌশল\nনজরদারিতে কাঁচাবাজার',
+    highlightWords: 'নজরদারিতে কাঁচাবাজার',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#fbbf24',
+    headlineBox: { centerX: 640, centerY: 602, maxWidth: 1120, maxHeight: 196, baseFontSize: 72, singleLineFontSize: 78 },
+    palette: { bgPrimary: '#581c1c', bgSecondary: '#1c0a0a', accent: '#ef4444', footerBg: '#1c0a0a', footerText: '#ffffff', badgeBg: '#dc2626', badgeText: '#ffffff', borderColor: '#fbbf24' },
+    supportsSecondaryPhoto: true,
+    defaultPhotoSrc: QUOTE_BG_PHOTO,
+  },
+
+  // 16-18: Crimson Broadcast Split & Focus Circles (Ref #5)
+  {
+    id: 'yt-crimson-focus-breaking',
+    name: 'ক্রিমসন ডটেড ও ফোকাস রিং',
+    styleType: 'yt-crimson-broadcast',
+    defaultHeadline: 'আল হামরা শপিং সিটিতে আগুন',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    headlineBox: { centerX: 640, centerY: 590, maxWidth: 1020, maxHeight: 170, baseFontSize: 80, singleLineFontSize: 84 },
+    palette: { bgPrimary: '#450507', bgSecondary: '#1f0203', accent: '#dc2626', footerBg: '#2b0305', footerText: '#ffffff', badgeBg: '#dc2626', badgeText: '#ffffff', borderColor: '#ffffff' },
+    supportsSecondaryPhoto: true,
+    secondaryPhotoSrc: QUOTE_BG_PHOTO,
+  },
+  {
+    id: 'yt-crimson-crime-report',
+    name: 'ডুয়াল ফোকাস ক্রাইম রিপোর্ট',
+    styleType: 'yt-crimson-broadcast',
+    defaultHeadline: 'সিসিটিভি ফুটেজে মিলল\nঘটনার চাঞ্চল্যকর সূত্র',
+    highlightWords: 'চাঞ্চল্যকর সূত্র',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#fde047',
+    headlineBox: { centerX: 640, centerY: 590, maxWidth: 1020, maxHeight: 178, baseFontSize: 70, singleLineFontSize: 76 },
+    palette: { bgPrimary: '#7f1d1d', bgSecondary: '#180505', accent: '#ef4444', footerBg: '#450a0a', footerText: '#ffffff', badgeBg: '#111827', badgeText: '#fde047', borderColor: '#ffffff' },
+    kickerText: 'অনুসন্ধান',
+    supportsSecondaryPhoto: true,
+  },
+
+  // 19-20: Maroon & Gold Center-Dot Split (Ref #6)
+  {
+    id: 'yt-maroon-gold-tv24',
+    name: 'মেরুন-গোল্ড ২-প্যানেল লাইভ',
+    styleType: 'yt-maroon-gold-split',
+    defaultHeadline: 'সিলেটে শপিংমলে আগুন',
+    defaultTextColor: '#facc15',
+    defaultHighlightColor: '#ffffff',
+    headlineBox: { centerX: 640, centerY: 594, maxWidth: 1120, maxHeight: 172, baseFontSize: 84, singleLineFontSize: 88 },
+    palette: { bgPrimary: '#4c0519', bgSecondary: '#1c0209', accent: '#ea580c', footerBg: '#4c0519', footerText: '#ffffff', badgeBg: '#f59e0b', badgeText: '#111827', borderColor: '#f59e0b' },
+    supportsSecondaryPhoto: true,
+    secondaryPhotoSrc: QUOTE_BG_PHOTO,
+  },
+  {
+    id: 'yt-maroon-gold-economy',
+    name: 'গোল্ড ডিভাইডার বিজনেস নিউজ',
+    styleType: 'yt-maroon-gold-split',
+    defaultHeadline: 'ডলারের দামে বড় পরিবর্তন\nআমদানি খাতে স্বস্তির আভাস',
+    highlightWords: 'বড় পরিবর্তন',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    headlineBox: { centerX: 640, centerY: 594, maxWidth: 1120, maxHeight: 178, baseFontSize: 66, singleLineFontSize: 72 },
+    palette: { bgPrimary: '#064e3b', bgSecondary: '#022c22', accent: '#047857', footerBg: '#022c22', footerText: '#ffffff', badgeBg: '#facc15', badgeText: '#111827', borderColor: '#facc15' },
+    kickerText: 'অর্থনীতি',
+    supportsSecondaryPhoto: true,
+    defaultPhotoSrc: QUOTE_BG_PHOTO,
+  },
+
+  // 21-22: Top-Left TV Frame + Subheader (Ref #7 & #8)
+  {
+    id: 'yt-tv-band-two-tier',
+    name: 'টিভি ফ্রেম ও দুই স্তর শিরোনাম',
+    styleType: 'yt-top-left-tv-band',
+    defaultHeadline: 'ফায়ার সার্ভিসের ৪টি ইউনিট',
+    defaultSubheading: 'আগুন নিয়ন্ত্রণে কাজ করছে',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    headlineBox: { centerX: 640, centerY: 626, maxWidth: 1140, maxHeight: 120, baseFontSize: 74, singleLineFontSize: 78 },
+    palette: { bgPrimary: '#7f0000', bgSecondary: '#2d0000', accent: '#ef4444', footerBg: '#2d0000', footerText: '#ffffff', badgeBg: '#facc15', badgeText: '#111827', borderColor: '#991b1b' },
+    supportsSecondaryPhoto: true,
+    secondaryPhotoSrc: QUOTE_BG_PHOTO,
+  },
+  {
+    id: 'yt-tv-band-units-yellow',
+    name: 'নিউজ ২৪ ডাবল-লাইন অ্যাকশন',
+    styleType: 'yt-top-left-tv-band',
+    defaultHeadline: 'সিলেটে শপিং মলে আগুন\nনিয়ন্ত্রণে ১০ ইউনিট',
+    highlightWords: 'নিয়ন্ত্রণে ১০ ইউনিট',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#fde047',
+    headlineBox: { centerX: 640, centerY: 592, maxWidth: 1140, maxHeight: 184, baseFontSize: 70, singleLineFontSize: 76 },
+    palette: { bgPrimary: '#991b1b', bgSecondary: '#450a0a', accent: '#dc2626', footerBg: '#450a0a', footerText: '#ffffff', badgeBg: '#ffffff', badgeText: '#991b1b', borderColor: '#7f1d1d' },
+    kickerText: 'লাইভ আপডেট',
+    supportsSecondaryPhoto: true,
+  },
+
+  // 23-24: Floating Seam Logo + Navy-Crimson Footer (Ref #9)
+  {
+    id: 'yt-seam-logo-breaking',
+    name: 'ফ্লোটিং লোগো ও রেড সিম বার',
+    styleType: 'yt-two-tone-split-bar',
+    defaultHeadline: 'শপিং মলে ভয়াবহ আগুন',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    headlineBox: { centerX: 640, centerY: 642, maxWidth: 1140, maxHeight: 120, baseFontSize: 80, singleLineFontSize: 84 },
+    palette: { bgPrimary: '#00205b', bgSecondary: '#161b4d', accent: '#dc2626', footerBg: '#6b0000', footerText: '#ffffff', badgeBg: '#dc2626', badgeText: '#ffffff', borderColor: '#ef4444' },
+    defaultPhotoSrc: QUOTE_BG_PHOTO,
+  },
+  {
+    id: 'yt-seam-logo-politics',
+    name: 'নেভি-ক্রিমসন হেডলাইন ফুটার',
+    styleType: 'yt-two-tone-split-bar',
+    defaultHeadline: 'নির্বাচন কমিশনের জরুরি রোডম্যাপ ঘোষণা',
+    highlightWords: 'জরুরি রোডম্যাপ',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#fde047',
+    headlineBox: { centerX: 640, centerY: 642, maxWidth: 1160, maxHeight: 120, baseFontSize: 70, singleLineFontSize: 74 },
+    palette: { bgPrimary: '#0f172a', bgSecondary: '#1e1b4b', accent: '#ef4444', footerBg: '#7f1d1d', footerText: '#ffffff', badgeBg: '#facc15', badgeText: '#111827', borderColor: '#ef4444' },
+    kickerText: 'বিশেষ সংবাদ',
+  },
+
+  // 25-26: Portrait Quote Split + Quarter Corner Badge (Ref #10)
+  {
+    id: 'yt-portrait-quote-teal',
+    name: 'পোর্ট্রেট উক্তি ও কর্নার ব্যাজ',
+    styleType: 'yt-quote-portrait-split',
+    defaultHeadline: 'হামলার গুজব নয়\nপ্রকৃত সত্য জানাল প্রশাসন',
+    highlightWords: 'প্রকৃত সত্য জানাল প্রশাসন',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    headlineAlign: 'left',
+    headlineBox: { centerX: 292, centerY: 422, maxWidth: 460, maxHeight: 380, baseFontSize: 64, singleLineFontSize: 70 },
+    palette: { bgPrimary: '#13272a', bgSecondary: '#203b40', accent: '#22454a', footerBg: '#13272a', footerText: '#ffffff', badgeBg: '#facc15', badgeText: '#111827', borderColor: '#ffffff' },
+    defaultPhotoSrc: QUOTE_CUTOUT_PHOTO,
+    websiteUrl: 'Stories',
+  },
+  {
+    id: 'yt-portrait-quote-crimson',
+    name: 'বক্তব্য পোর্ট্রেট ক্রিমসন স্টোরি',
+    styleType: 'yt-quote-portrait-split',
+    defaultHeadline: 'তরুণদের মেধায় গড়ব\nনতুন প্রযুক্তিনির্ভর দেশ',
+    highlightWords: 'নতুন প্রযুক্তিনির্ভর দেশ',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#fde047',
+    headlineAlign: 'left',
+    headlineBox: { centerX: 292, centerY: 422, maxWidth: 460, maxHeight: 380, baseFontSize: 64, singleLineFontSize: 70 },
+    palette: { bgPrimary: '#290710', bgSecondary: '#4a0d1d', accent: '#7f1d1d', footerBg: '#290710', footerText: '#ffffff', badgeBg: '#fde047', badgeText: '#111827', borderColor: '#ffffff' },
+    defaultPhotoSrc: QUOTE_CUTOUT_PHOTO,
+    websiteUrl: 'সাক্ষাৎকার',
+  },
+
+  // 27-28: Breaking Ribbon Live
+  {
+    id: 'yt-breaking-ribbon-red',
+    name: 'লাইভ ব্রেকিং রিবন রেড',
+    styleType: 'yt-breaking-ribbon',
+    defaultHeadline: 'সারাদেশে ঝড়ো হাওয়াসহ\nবজ্রবৃষ্টির নতুন পূর্বাভাস',
+    highlightWords: 'নতুন পূর্বাভাস',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    headlineBox: { centerX: 640, centerY: 602, maxWidth: 1140, maxHeight: 186, baseFontSize: 72, singleLineFontSize: 78 },
+    palette: { bgPrimary: '#1e0808', bgSecondary: '#09090b', accent: '#ef4444', footerBg: '#09090b', footerText: '#ffffff', badgeBg: '#dc2626', badgeText: '#ffffff', borderColor: '#facc15' },
+    kickerText: 'আবহাওয়া সতর্কতা',
+  },
+  {
+    id: 'yt-breaking-ribbon-amber',
+    name: 'হট লাইভ আপডেট অ্যাম্বার',
+    styleType: 'yt-breaking-ribbon',
+    defaultHeadline: 'পরীক্ষার ফলাফল প্রকাশ\nমোবাইলে দেখবেন যেভাবে',
+    highlightWords: 'মোবাইলে দেখবেন যেভাবে',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#38bdf8',
+    headlineBox: { centerX: 640, centerY: 602, maxWidth: 1140, maxHeight: 186, baseFontSize: 70, singleLineFontSize: 76 },
+    palette: { bgPrimary: '#0f172a', bgSecondary: '#020617', accent: '#f59e0b', footerBg: '#020617', footerText: '#ffffff', badgeBg: '#f59e0b', badgeText: '#111827', borderColor: '#f59e0b' },
+    kickerText: 'ব্রেকিং নিউজ',
+    defaultPhotoSrc: QUOTE_BG_PHOTO,
+  },
+
+  // 29-30: Podcast & Editorial Minimal
+  {
+    id: 'yt-podcast-talkshow-dark',
+    name: 'টকশো ও পডকাস্ট স্পটলাইট',
+    styleType: 'yt-podcast-spotlight',
+    defaultHeadline: 'কেন বাড়ছে নিত্যপণ্যের দাম?\nখোলামেলা আলোচনা',
+    highlightWords: 'খোলামেলা আলোচনা',
+    defaultSubheading: 'অতিথি: ড. ইমরান আহমেদ, অর্থনীতিবিদ',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#38bdf8',
+    headlineAlign: 'left',
+    headlineBox: { centerX: 342, centerY: 382, maxWidth: 540, maxHeight: 290, baseFontSize: 60, singleLineFontSize: 66 },
+    palette: { bgPrimary: '#090d16', bgSecondary: '#0f172a', accent: 'rgba(56, 189, 248, 0.35)', footerBg: '#090d16', footerText: '#94a3b8', badgeBg: '#0284c7', badgeText: '#ffffff', borderColor: '#38bdf8' },
+    kickerText: 'স্পেশাল পডকাস্ট',
+    websiteUrl: 'এপিসোড #৪২ • পূর্ণাঙ্গ আলোচনা',
+    defaultPhotoSrc: QUOTE_CUTOUT_PHOTO,
+    supportsSecondaryPhoto: true,
+  },
+  {
+    id: 'yt-doc-minimal-cinema',
+    name: 'সিনেম্যাটিক ডকুমেন্টারি কভার',
+    styleType: 'yt-editorial-minimal',
+    defaultHeadline: 'সিলেটের চা বাগানের অজানা গল্প',
+    defaultSubheading: 'বিশেষ প্রামাণ্যচিত্র প্রতিবেদন',
+    highlightWords: 'অজানা গল্প',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    headlineBox: { centerX: 640, centerY: 562, maxWidth: 1080, maxHeight: 130, baseFontSize: 76, singleLineFontSize: 80 },
+    palette: { bgPrimary: '#09090b', bgSecondary: '#18181b', accent: '#eab308', footerBg: '#09090b', footerText: '#e4e4e7', badgeBg: '#eab308', badgeText: '#111827', borderColor: '#ffffff' },
+    kickerText: 'ডকুমেন্টারি',
+    defaultFontId: 'noto-serif-black',
+  },
+
+  // 31-32: Sports Clash & Tech AI Neon
+  {
+    id: 'yt-sports-cricket-clash',
+    name: 'ক্রিকেট ও স্পোর্টস ক্ল্যাশ কভার',
+    styleType: 'yt-sport-clash',
+    defaultHeadline: 'শেষ ওভারে নাটকীয় জয় বাংলাদেশের!',
+    highlightWords: 'নাটকীয় জয়',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#facc15',
+    headlineBox: { centerX: 640, centerY: 604, maxWidth: 1160, maxHeight: 170, baseFontSize: 74, singleLineFontSize: 80 },
+    palette: { bgPrimary: '#064e3b', bgSecondary: '#022c22', accent: '#10b981', footerBg: '#022c22', footerText: '#ffffff', badgeBg: '#dc2626', badgeText: '#ffffff', borderColor: '#facc15' },
+    kickerText: 'হাইলাইটস',
+    supportsSecondaryPhoto: true,
+    secondaryPhotoSrc: QUOTE_BG_PHOTO,
+  },
+  {
+    id: 'yt-tech-ai-neon',
+    name: 'এআই ও টেক রিভিউ নিয়ন গ্রিড',
+    styleType: 'yt-tech-neon',
+    defaultHeadline: 'এক ক্লিকেই তৈরি হবে\nঅসাধারণ সব ভিডিও!',
+    highlightWords: 'অসাধারণ সব ভিডিও!',
+    defaultSubheading: 'নতুন এআই টুলসের বিস্তারিত রিভিউ',
+    defaultTextColor: '#ffffff',
+    defaultHighlightColor: '#22d3ee',
+    headlineAlign: 'left',
+    headlineBox: { centerX: 364, centerY: 374, maxWidth: 590, maxHeight: 280, baseFontSize: 64, singleLineFontSize: 70 },
+    palette: { bgPrimary: '#020617', bgSecondary: '#0f172a', accent: '#22d3ee', footerBg: '#020617', footerText: '#94a3b8', badgeBg: '#06b6d4', badgeText: '#020617', borderColor: '#22d3ee' },
+    kickerText: 'টেক রিভিউ',
+    websiteUrl: 'গ্যাজেট ও এআই আপডেট ২০২৬',
+    defaultFontId: 'noto-sans-black',
+  },
 ];
+
+export const YOUTUBE_THUMBNAIL_TEMPLATES: TemplateConfig[] =
+  buildYoutubeThumbnailTemplates(YT_SPECS);
+
+function buildInterleavedTemplates(): TemplateConfig[] {
+  const quotes = [...QUOTE_POSTER_TEMPLATES];
+  const thumbs = [...YOUTUBE_THUMBNAIL_TEMPLATES];
+  const photocards: TemplateConfig[] = [
+    PSD_GREEN_TEMPLATE,
+    PSD_MAROON_TEMPLATE,
+    ...SYLHET_PORTAL_TEMPLATES,
+    ...MEDIA_SIGNATURE_TEMPLATES,
+    ...makeProceduralTemplates(),
+  ];
+
+  const result: TemplateConfig[] = [];
+  const used = new Set<string>();
+  const push = (t?: TemplateConfig) => {
+    if (t && !used.has(t.id)) {
+      used.add(t.id);
+      result.push(t);
+    }
+  };
+
+  // Start 'সব' with an expressive Quote card, featured YouTube thumbnails, then top photocards
+  push(quotes.shift());
+  push(thumbs.shift());
+  push(thumbs.shift());
+  push(photocards.shift());
+  push(photocards.shift());
+  push(photocards.shift());
+
+  // Periodically interleave quotes and thumbnails among photocards across the catalog
+  while (photocards.length > 0 || thumbs.length > 0 || quotes.length > 0) {
+    if (photocards.length > 0) {
+      for (let i = 0; i < 4 && photocards.length > 0; i++) {
+        push(photocards.shift());
+      }
+    }
+    if (quotes.length > 0) {
+      push(quotes.shift());
+    }
+    if (thumbs.length > 0) {
+      push(thumbs.shift());
+      if (thumbs.length > 0 && photocards.length < 18) {
+        push(thumbs.shift());
+      }
+    }
+  }
+
+  return result;
+}
+
+export const ALL_TEMPLATES: TemplateConfig[] = buildInterleavedTemplates();

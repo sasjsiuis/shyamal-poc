@@ -90,6 +90,7 @@ interface TemplatePreviewCanvasProps {
   size?: number;
   eager?: boolean;
   preserveAspect?: boolean;
+  fitMode?: 'cover' | 'contain';
 }
 
 export const TemplatePreviewCanvas: React.FC<TemplatePreviewCanvasProps> = ({
@@ -104,6 +105,7 @@ export const TemplatePreviewCanvas: React.FC<TemplatePreviewCanvasProps> = ({
   size = 400,
   eager = false,
   preserveAspect = false,
+  fitMode = 'cover',
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -205,14 +207,20 @@ export const TemplatePreviewCanvas: React.FC<TemplatePreviewCanvasProps> = ({
     const quoteDefaults = template.defaultQuote;
     const effectiveHeadline = hasCustomHeadline
       ? headline
-      : quoteDefaults?.headline || (headline.trim() ? headline : DEFAULT_THUMB_HEADLINE);
+      : quoteDefaults?.headline ||
+        template.defaultHeadline ||
+        (headline.trim() ? headline : DEFAULT_THUMB_HEADLINE);
     const effectiveHighlights = hasCustomHeadline
       ? highlights
-      : quoteDefaults?.highlights ?? (headline.trim() ? highlights : DEFAULT_THUMB_HIGHLIGHTS);
+      : quoteDefaults?.highlights ??
+        template.defaultHighlights ??
+        (headline.trim() ? highlights : DEFAULT_THUMB_HIGHLIGHTS);
+    const resolvedFontId = quoteDefaults?.fontId || template.defaultFontId;
     const resolvedFont =
-      !hasCustomHeadline && quoteDefaults?.fontId
-        ? BUILTIN_FONTS.find((f) => f.id === quoteDefaults.fontId) || activeFont
+      !hasCustomHeadline && resolvedFontId
+        ? BUILTIN_FONTS.find((f) => f.id === resolvedFontId) || activeFont
         : activeFont;
+    const defaultSub = !hasCustomHeadline ? template.defaultSubheading?.trim() || '' : '';
 
     renderNewsCard({
       ctx,
@@ -236,6 +244,9 @@ export const TemplatePreviewCanvas: React.FC<TemplatePreviewCanvasProps> = ({
       photoPanX: 0,
       photoPanY: 0,
       logoSettings,
+      subheading: defaultSub
+        ? { text: defaultSub, fontSizePercent: 100, color: '', offsetX: 0, offsetY: 0 }
+        : undefined,
       secondaryPhotoImg: fallbackSecPhoto,
       isExport: true,
     });
@@ -262,9 +273,9 @@ export const TemplatePreviewCanvas: React.FC<TemplatePreviewCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full overflow-hidden bg-slate-100 dark:bg-gray-800 ${
-        preserveAspect ? '' : 'aspect-square'
-      }`}
+      className={`relative w-full overflow-hidden ${
+        fitMode === 'contain' ? 'bg-slate-900/95' : 'bg-slate-100 dark:bg-gray-800'
+      } ${preserveAspect ? '' : 'aspect-square'}`}
       style={
         preserveAspect
           ? { aspectRatio: `${template.canvasWidth} / ${template.canvasHeight}` }
@@ -277,7 +288,9 @@ export const TemplatePreviewCanvas: React.FC<TemplatePreviewCanvasProps> = ({
       {inView && (
         <canvas
           ref={canvasRef}
-          className={`block h-full w-full object-cover transition-opacity duration-200 ${
+          className={`block h-full w-full ${
+            fitMode === 'contain' ? 'object-contain' : 'object-cover'
+          } transition-opacity duration-200 ${
             rendered ? 'opacity-100' : 'opacity-0'
           }`}
         />

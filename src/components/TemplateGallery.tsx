@@ -27,7 +27,9 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
 
   const getCategoryDisplayName = (cat: TemplateCategory): string => {
     if (cat === 'সব') return 'সব';
-    return categoryNames[cat]?.trim() || cat;
+    if (categoryNames[cat]?.trim()) return categoryNames[cat].trim();
+    if (cat === 'মতামত ও উক্তি') return 'উক্তি';
+    return cat;
   };
 
   const resolvedTemplates = useMemo(() => {
@@ -221,6 +223,8 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           const isVideoStyle = tpl.styleType === 'video-play-frame';
           const isArchStyle = tpl.styleType === 'islamic-arch';
 
+          const isLandscapeThumb = tpl.canvasWidth > tpl.canvasHeight;
+
           return (
             <button
               key={tpl.id}
@@ -232,83 +236,119 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   : 'border-[#E5E7EB] hover:border-[#4F46E5]/60 dark:border-[#1F2937] dark:hover:border-indigo-400'
               }`}
             >
-              <div
-                className="relative flex aspect-square w-full flex-col justify-between p-2"
-                style={{
-                  background: `linear-gradient(145deg, ${bgPrimary} 0%, ${bgSecondary} 100%)`,
-                }}
-              >
-                {isSelected && (
-                  <span className="absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[#4F46E5] text-white shadow">
-                    <Check className="h-3 w-3 stroke-[3]" />
-                  </span>
-                )}
-
-                {isTopHeadline ? (
-                  <>
-                    <div className="space-y-1 px-1 pt-1">
-                      <div
-                        className="mx-auto h-1.5 w-4/5 rounded-sm"
-                        style={{ backgroundColor: tpl.defaultTextColor }}
-                      />
-                      <div
-                        className="mx-auto h-1.5 w-3/5 rounded-sm"
-                        style={{ backgroundColor: tpl.defaultHighlightColor }}
-                      />
-                    </div>
-                    <div
-                      className="mx-1 my-1.5 flex-1 rounded-sm border bg-slate-300/80"
-                      style={{ borderColor: accent }}
-                    />
-                    <div
-                      className="mx-auto h-2 w-1/2 rounded-full"
-                      style={{ backgroundColor: accent }}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <div
-                      className="mx-auto h-1.5 w-1/3 rounded-full"
-                      style={{ backgroundColor: accent }}
-                    />
-                    <div
-                      className={`relative mx-1 my-1.5 flex-1 border bg-slate-300/80 ${
-                        isArchStyle ? 'rounded-t-2xl' : 'rounded-sm'
-                      }`}
-                      style={{ borderColor: isArchStyle ? accent : '#ffffff' }}
-                    >
-                      {isVideoStyle && (
-                        <span
-                          className="absolute left-1/2 top-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border text-[9px] text-white"
-                          style={{
-                            backgroundColor: 'rgba(15, 23, 42, 0.78)',
-                            borderColor: accent,
-                          }}
-                        >
-                          ▶
-                        </span>
+              {isLandscapeThumb ? (
+                <div className="relative flex aspect-square w-full items-center justify-center bg-slate-900/95 p-2">
+                  {isSelected && (
+                    <span className="absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[#4F46E5] text-white shadow">
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                  )}
+                  <div
+                    className="relative flex aspect-video w-full flex-col justify-between overflow-hidden rounded-md border p-1.5"
+                    style={{
+                      borderColor: accent,
+                      background: `linear-gradient(135deg, ${bgPrimary} 0%, ${bgSecondary} 100%)`,
+                    }}
+                  >
+                    <div className="flex flex-1 gap-1">
+                      <div className="flex-1 rounded-xs bg-slate-300/75" />
+                      {tpl.supportsSecondaryPhoto && (
+                        <div className="flex-1 rounded-xs bg-slate-400/70" />
                       )}
                     </div>
-                    <div className="space-y-1 rounded-sm bg-black/25 px-1.5 py-1">
+                    <div className="mt-1 space-y-0.5 rounded-xs bg-black/50 px-1.5 py-1">
                       <div
-                        className="mx-auto h-1.5 w-4/5 rounded-sm"
+                        className="mx-auto h-1.5 w-4/5 rounded-xs"
                         style={{ backgroundColor: tpl.defaultTextColor }}
                       />
                       <div
-                        className="mx-auto h-1.5 w-3/5 rounded-sm"
+                        className="mx-auto h-1 w-3/5 rounded-xs"
                         style={{ backgroundColor: tpl.defaultHighlightColor }}
                       />
                     </div>
-                  </>
-                )}
-              </div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="relative flex aspect-square w-full flex-col justify-between p-2"
+                  style={{
+                    background: `linear-gradient(145deg, ${bgPrimary} 0%, ${bgSecondary} 100%)`,
+                  }}
+                >
+                  {isSelected && (
+                    <span className="absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[#4F46E5] text-white shadow">
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                  )}
+
+                  {isTopHeadline ? (
+                    <>
+                      <div className="space-y-1 px-1 pt-1">
+                        <div
+                          className="mx-auto h-1.5 w-4/5 rounded-sm"
+                          style={{ backgroundColor: tpl.defaultTextColor }}
+                        />
+                        <div
+                          className="mx-auto h-1.5 w-3/5 rounded-sm"
+                          style={{ backgroundColor: tpl.defaultHighlightColor }}
+                        />
+                      </div>
+                      <div
+                        className="mx-1 my-1.5 flex-1 rounded-sm border bg-slate-300/80"
+                        style={{ borderColor: accent }}
+                      />
+                      <div
+                        className="mx-auto h-2 w-1/2 rounded-full"
+                        style={{ backgroundColor: accent }}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <div
+                        className="mx-auto h-1.5 w-1/3 rounded-full"
+                        style={{ backgroundColor: accent }}
+                      />
+                      <div
+                        className={`relative mx-1 my-1.5 flex-1 border bg-slate-300/80 ${
+                          isArchStyle ? 'rounded-t-2xl' : 'rounded-sm'
+                        }`}
+                        style={{ borderColor: isArchStyle ? accent : '#ffffff' }}
+                      >
+                        {isVideoStyle && (
+                          <span
+                            className="absolute left-1/2 top-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border text-[9px] text-white"
+                            style={{
+                              backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                              borderColor: accent,
+                            }}
+                          >
+                            ▶
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-1 rounded-sm bg-black/25 px-1.5 py-1">
+                        <div
+                          className="mx-auto h-1.5 w-4/5 rounded-sm"
+                          style={{ backgroundColor: tpl.defaultTextColor }}
+                        />
+                        <div
+                          className="mx-auto h-1.5 w-3/5 rounded-sm"
+                          style={{ backgroundColor: tpl.defaultHighlightColor }}
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
 
               <div className="bg-white px-2.5 py-2 dark:bg-[#111827]">
                 <p className="truncate text-xs font-semibold text-[#0F172A] dark:text-slate-100">
                   {tpl.name}
                 </p>
                 <p className="truncate text-[11px] text-[#64748B] dark:text-slate-400">
-                  {getCategoryDisplayName(tpl.category)}
+                  {isLandscapeThumb
+                    ? `${getCategoryDisplayName(tpl.category)} · ১৬:৯`
+                    : getCategoryDisplayName(tpl.category)}
                 </p>
               </div>
             </button>

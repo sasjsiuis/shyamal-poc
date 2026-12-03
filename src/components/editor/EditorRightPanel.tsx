@@ -1374,6 +1374,38 @@ export const EditorRightPanel: React.FC<EditorRightPanelProps> = (props) => {
             <span>ছবি আগের মতো করুন</span>
           </button>
 
+          {props.effectiveTemplate.supportsSecondaryPhoto &&
+            !isQuoteStyleType(props.effectiveTemplate.styleType) && (
+              <div className="space-y-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] p-3 dark:border-[#1F2937] dark:bg-[#0B0F19]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-200">
+                    ২য় ছবি (স্প্লিট প্যানেল)
+                  </span>
+                  {props.quoteSettings.secondaryPhotoSrc && (
+                    <button
+                      type="button"
+                      onClick={props.onDeleteSecondaryPhoto}
+                      className="cursor-pointer text-[11.5px] font-semibold text-[#EF4444] hover:underline"
+                    >
+                      সরান
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={props.onTriggerSecondaryPhotoUpload}
+                  className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white text-[12.5px] font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#1F2937] dark:bg-[#111827] dark:text-slate-200"
+                >
+                  <ImagePlus className="h-3.5 w-3.5 text-[#4F46E5]" />
+                  <span>
+                    {props.quoteSettings.secondaryPhotoSrc
+                      ? '২য় ছবি বদলান'
+                      : '২য় ছবি আপলোড করুন'}
+                  </span>
+                </button>
+              </div>
+            )}
+
           {isQuoteStyleType(props.effectiveTemplate.styleType) && (
             <QuoteCustomizerSection
               mode="photo"
@@ -1713,29 +1745,34 @@ export const EditorRightPanel: React.FC<EditorRightPanelProps> = (props) => {
             <p className="mt-1">সোশ্যাল মিডিয়া পোস্ট ও প্রিন্টের জন্য প্রস্তুত</p>
           </div>
 
-          {props.trialStatus && !props.trialStatus.active && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-              {props.trialStatus.remainingTrials > 0 ? (
-                <p className="font-semibold tabular-nums">
-                  ট্রায়াল ফ্রি: {toBengaliDigits(props.trialStatus.remainingTrials)}/
-                  {toBengaliDigits(props.trialStatus.trialLimit)}টি ডাউনলোড বাকি
-                </p>
-              ) : (
+          {props.trialStatus &&
+            (props.trialStatus.active ? (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 p-3 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+                <p className="font-semibold">প্রিমিয়াম সাবস্ক্রিপশন সক্রিয় রয়েছে ✓</p>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold">ট্রায়াল ফ্রি শেষ হয়েছে</span>
+                  {props.trialStatus.remainingTrials > 0 ? (
+                    <span className="font-semibold tabular-nums">
+                      ট্রায়াল ফ্রি: {toBengaliDigits(props.trialStatus.remainingTrials)}/
+                      {toBengaliDigits(props.trialStatus.trialLimit)}টি ডাউনলোড বাকি
+                    </span>
+                  ) : (
+                    <span className="font-semibold">ট্রায়াল ফ্রি শেষ হয়েছে</span>
+                  )}
                   {props.onOpenSubscriptionModal && (
                     <button
                       type="button"
                       onClick={props.onOpenSubscriptionModal}
-                      className="cursor-pointer font-bold text-[#4F46E5] underline dark:text-indigo-400"
+                      className="cursor-pointer font-bold text-[#4F46E5] underline whitespace-nowrap dark:text-indigo-400"
                     >
-                      সাবস্ক্রিপশন নিন
+                      {props.trialStatus.remainingTrials > 0 ? 'কি অ্যাক্টিভ করুন' : 'সাবস্ক্রিপশন নিন'}
                     </button>
                   )}
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            ))}
 
           <button
             type="button"

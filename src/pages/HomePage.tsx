@@ -9,6 +9,7 @@ import {
   Crown,
   Download,
   Image as ImageIcon,
+  KeyRound,
   LayoutGrid,
   Link2,
   MessageCircle,
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Footer } from '../components/Footer';
 import { Navbar } from '../components/Navbar';
+import { SubscriptionModal } from '../components/SubscriptionModal';
 import { TemplatePreviewCanvas } from '../components/TemplatePreviewCanvas';
 import { useToast } from '../components/Toast';
 import {
@@ -75,6 +77,7 @@ export const HomePage: React.FC = () => {
   const [isHeroHovered, setIsHeroHovered] = useState(false);
   const [heroMode, setHeroMode] = useState<'video' | 'slides'>('video');
   const [isVideoMuted, setIsVideoMuted] = useState(false);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const userManuallyMutedRef = useRef(false);
   const isVideoInViewRef = useRef(true);
   const demoVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -928,17 +931,28 @@ export const HomePage: React.FC = () => {
               })}
             </div>
 
-            <p className="mt-6 text-center text-[13.5px] text-[#64748B] dark:text-slate-400">
-              যেকোনো প্রশ্ন বা কাস্টম টেমপ্লেটের জন্য সরাসরি হোয়াটসঅ্যাপ করুন:{' '}
-              <a
-                href={buildWhatsAppUpgradeUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-[#4F46E5] hover:underline tabular-nums dark:text-indigo-400"
+            <div className="mt-6 flex flex-col items-center gap-3 text-center">
+              <button
+                type="button"
+                onClick={() => setShowSubscriptionModal(true)}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#4F46E5]/30 bg-[#EEF2FF] px-4 text-[13.5px] font-semibold text-[#4F46E5] transition-colors hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-950"
               >
-                {WHATSAPP_DISPLAY_PHONE}
-              </a>
-            </p>
+                <KeyRound className="h-4 w-4 shrink-0" />
+                <span>ইতিমধ্যে লাইসেন্স কি আছে? অ্যাক্টিভ করুন</span>
+              </button>
+
+              <p className="text-[13.5px] text-[#64748B] dark:text-slate-400">
+                যেকোনো প্রশ্ন বা কাস্টম টেমপ্লেটের জন্য সরাসরি হোয়াটসঅ্যাপ করুন:{' '}
+                <a
+                  href={buildWhatsAppUpgradeUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#4F46E5] hover:underline tabular-nums dark:text-indigo-400"
+                >
+                  {WHATSAPP_DISPLAY_PHONE}
+                </a>
+              </p>
+            </div>
           </div>
         </section>
 
@@ -965,6 +979,16 @@ export const HomePage: React.FC = () => {
       </main>
 
       <Footer />
+
+      <SubscriptionModal
+        isOpen={showSubscriptionModal}
+        onClose={() => setShowSubscriptionModal(false)}
+        reasonMessage="আপনার কাছে লাইসেন্স কি থাকলে নিচে বসিয়ে সাবস্ক্রিপশন অ্যাক্টিভ করুন, অথবা WhatsApp থেকে নতুন প্যাকেজ কিনুন।"
+        onActivated={() => {
+          setShowSubscriptionModal(false);
+          showToast('সাবস্ক্রিপশন অ্যাক্টিভ হয়েছে! এখন আনলিমিটেড ডাউনলোড করতে পারেন।', 'success');
+        }}
+      />
     </div>
   );
 };

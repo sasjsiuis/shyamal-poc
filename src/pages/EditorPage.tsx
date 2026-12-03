@@ -332,7 +332,7 @@ export const EditorPage: React.FC = () => {
     refreshSubscriptionStatus();
   }, [refreshSubscriptionStatus]);
 
-  const [subheading, setSubheading] = useState<SubheadingSettings>(DEFAULT_SUBHEADING);
+  const [subheading, setSubheading] = useState<SubheadingSettings>(initialDefaults.subheading);
   const [customTexts, setCustomTexts] = useState<CustomTextItem[]>([]);
   const [activeCustomTextId, setActiveCustomTextId] = useState<string | null>(null);
   const [extraImages, setExtraImages] = useState<ExtraImageLayer[]>([]);
@@ -924,6 +924,24 @@ export const EditorPage: React.FC = () => {
         if (nextTpl.defaultQuote?.fontId) {
           setSelectedFontId(nextTpl.defaultQuote.fontId);
         }
+      } else {
+        const nextSec = nextTpl.defaultQuote?.settings.secondaryPhotoSrc || '';
+        setQuoteSettings((prev) => ({
+          ...prev,
+          secondaryPhotoSrc:
+            prev.secondaryPhotoSrc.startsWith('data:') ||
+            prev.secondaryPhotoSrc.startsWith('blob:')
+              ? prev.secondaryPhotoSrc
+              : nextSec,
+        }));
+        if (nextTpl.defaultFontId) {
+          setSelectedFontId(nextTpl.defaultFontId);
+        } else if (
+          selectedTemplate.defaultFontId &&
+          selectedFontId === selectedTemplate.defaultFontId
+        ) {
+          setSelectedFontId('kalpurush');
+        }
       }
 
       if (!photoDeleted && ALL_BUILTIN_DEFAULT_PHOTO_SRCS.has(photoSrc)) {
@@ -938,12 +956,21 @@ export const EditorPage: React.FC = () => {
           !headline.trim() ||
           headline === 'ডেঙ্গু কেড়ে নিলো আরও ৬ জনের প্রাণ' ||
           headline === 'নাহিদ ইসলাম কোনো ব্যক্তি নন, একটি ইতিহাস : ড. ইউনূস' ||
-          ALL_TEMPLATES.some((t) => t.defaultQuote?.headline === headline);
+          ALL_TEMPLATES.some(
+            (t) => t.defaultQuote?.headline === headline || t.defaultHeadline === headline
+          );
 
-        if (nextTpl.defaultQuote && isCurrentDefaultSample) {
+        if (nextTpl.defaultQuote && isCurrentDefaultSample && !nextTpl.defaultHeadline) {
           setHeadline(nextTpl.defaultQuote.headline);
           setRenderHeadline(nextTpl.defaultQuote.headline);
           setHighlights(nextTpl.defaultQuote.highlights ?? []);
+          setHeadlineAlignOverride(undefined);
+          setTextOffsetX(0);
+          setTextOffsetY(0);
+        } else if (nextTpl.defaultHeadline && isCurrentDefaultSample) {
+          setHeadline(nextTpl.defaultHeadline);
+          setRenderHeadline(nextTpl.defaultHeadline);
+          setHighlights(nextTpl.defaultHighlights ?? []);
           setHeadlineAlignOverride(undefined);
           setTextOffsetX(0);
           setTextOffsetY(0);
@@ -976,11 +1003,21 @@ export const EditorPage: React.FC = () => {
           setTextOffsetX(0);
           setTextOffsetY(0);
         }
+
+        const isCurrentDefaultSub =
+          !subheading.text.trim() ||
+          ALL_TEMPLATES.some((t) => (t.defaultSubheading || '') === subheading.text);
+        if (isCurrentDefaultSub) {
+          setSubheading((prev) => ({
+            ...prev,
+            text: nextTpl.defaultSubheading || '',
+          }));
+        }
       }
 
       setSelectedTemplate(nextTpl);
     },
-    [selectedTemplate, newsUrl, headline]
+    [selectedTemplate, newsUrl, headline, subheading.text, selectedFontId]
   );
 
   // Undo / Redo Engine
@@ -1544,9 +1581,11 @@ export const EditorPage: React.FC = () => {
     const nextQuoteDef = selectedTemplate.defaultQuote;
     const nextHeadline = nextQuoteDef
       ? nextQuoteDef.headline
-      : isMaroon
-        ? 'নাহিদ ইসলাম কোনো ব্যক্তি নন, একটি ইতিহাস : ড. ইউনূস'
-        : 'ডেঙ্গু কেড়ে নিলো আরও ৬ জনের প্রাণ';
+      : selectedTemplate.defaultHeadline
+        ? selectedTemplate.defaultHeadline
+        : isMaroon
+          ? 'নাহিদ ইসলাম কোনো ব্যক্তি নন, একটি ইতিহাস : ড. ইউনূস'
+          : 'ডেঙ্গু কেড়ে নিলো আরও ৬ জনের প্রাণ';
     setHeadline(nextHeadline);
     setRenderHeadline(nextHeadline);
     setHeadlineAlignOverride(undefined);
@@ -1556,15 +1595,19 @@ export const EditorPage: React.FC = () => {
     setHighlights(
       nextQuoteDef
         ? nextQuoteDef.highlights ?? []
-        : isMaroon
-          ? [{ id: 'sample-hl-2', start: 29, end: 40, text: 'একটি ইতিহাস' }]
-          : [{ id: 'sample-hl-1', start: 16, end: 27, text: 'আরও ৬ জনের' }]
+        : selectedTemplate.defaultHighlights
+          ? selectedTemplate.defaultHighlights
+          : isMaroon
+            ? [{ id: 'sample-hl-2', start: 29, end: 40, text: 'একটি ইতিহাস' }]
+            : [{ id: 'sample-hl-1', start: 16, end: 27, text: 'আরও ৬ জনের' }]
     );
     if (isQuoteStyleType(selectedTemplate.styleType)) {
       setQuoteSettings(getDefaultQuoteSettings(selectedTemplate));
       if (nextQuoteDef?.fontId) {
         setSelectedFontId(nextQuoteDef.fontId);
       }
+    } else if (selectedTemplate.defaultFontId) {
+      setSelectedFontId(selectedTemplate.defaultFontId);
     }
     setPhotoSrc(getTemplateDefaultPhotoSrc(selectedTemplate));
     setPhotoDeleted(false);
@@ -1579,7 +1622,10 @@ export const EditorPage: React.FC = () => {
     setTextShadow(false);
     setTextColor(selectedTemplate.defaultTextColor);
     setHighlightColor(selectedTemplate.defaultHighlightColor);
-    setSubheading(DEFAULT_SUBHEADING);
+    setSubheading({
+      ...DEFAULT_SUBHEADING,
+      text: selectedTemplate.defaultSubheading || '',
+    });
     setCustomTexts([]);
     setExtraImages([]);
     setLayerOrder(undefined);
@@ -3507,10 +3553,18 @@ export const EditorPage: React.FC = () => {
                   canvasZoomMode === 'fit'
                     ? isMobileViewport
                       ? `${mobileFitWidth}px`
-                      : 'min(100%, 520px, calc(100vh - 215px))'
+                      : effectiveTemplate.canvasWidth > effectiveTemplate.canvasHeight
+                        ? 'min(100%, 740px, calc((100vh - 215px) * 1.7778))'
+                        : 'min(100%, 520px, calc(100vh - 215px))'
                     : isMobileViewport
                       ? `${Math.round((mobileFitWidth * canvasZoomPercent) / 100)}px`
-                      : `${Math.round((520 * canvasZoomPercent) / 100)}px`,
+                      : `${Math.round(
+                          ((effectiveTemplate.canvasWidth > effectiveTemplate.canvasHeight
+                            ? 740
+                            : 520) *
+                            canvasZoomPercent) /
+                            100
+                        )}px`,
                 transform: `translate3d(${stagePanX}px, ${stagePanY}px, 0)`,
               }}
             >

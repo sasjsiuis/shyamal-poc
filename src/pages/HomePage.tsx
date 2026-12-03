@@ -20,7 +20,6 @@ import {
   Volume2,
   VolumeX,
   Wand2,
-  X,
 } from 'lucide-react';
 import { Footer } from '../components/Footer';
 import { Navbar } from '../components/Navbar';
@@ -74,7 +73,6 @@ export const HomePage: React.FC = () => {
   const [creatingId, setCreatingId] = useState<string | null>(null);
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
   const [isHeroHovered, setIsHeroHovered] = useState(false);
-  const [showFreeNotice, setShowFreeNotice] = useState(true);
   const [heroMode, setHeroMode] = useState<'video' | 'slides'>('video');
   const [isVideoMuted, setIsVideoMuted] = useState(false);
   const userManuallyMutedRef = useRef(false);
@@ -270,58 +268,11 @@ export const HomePage: React.FC = () => {
       <Navbar />
 
       <main className="flex-1">
-        {/* 2-Card Free Trial Notice Banner */}
-        {showFreeNotice && (
-          <div
-            role="region"
-            aria-label="ট্রায়াল ফ্রি নোটিশ"
-            className="border-b border-amber-200/90 bg-amber-50/85 dark:border-amber-900/50 dark:bg-amber-950/30"
-          >
-            <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:flex-nowrap sm:px-6">
-              <div className="flex min-w-0 items-center gap-2.5 text-[13.5px] leading-snug text-[#0F172A] dark:text-slate-100">
-                <Sparkles className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
-                <p className="min-w-0">
-                  <span className="font-semibold">২ বার ট্রায়াল ফ্রি — ২টি কার্ড ফ্রি ডাউনলোড করুন</span>
-                  <span className="hidden text-[#64748B] sm:inline dark:text-slate-300">
-                    {' '}
-                    · এরপর নিরবচ্ছিন্ন ব্যবহারের জন্য পছন্দের প্যাকেজে সাবস্ক্রিপশন নিন
-                  </span>
-                </p>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <a
-                  href="#upgrade"
-                  onClick={scrollToUpgradeSection}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-300/90 bg-white px-3 text-[13px] font-semibold text-[#0F172A] shadow-2xs transition-colors duration-150 hover:bg-amber-100/70 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/50 dark:border-amber-800/70 dark:bg-[#111827] dark:text-slate-100 dark:hover:bg-amber-950/60"
-                >
-                  <span>সাবস্ক্রিপশন দেখুন</span>
-                  <ArrowRight className="h-3.5 w-3.5 text-[#4F46E5] dark:text-indigo-400" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setShowFreeNotice(false)}
-                  aria-label="নোটিশ বন্ধ করুন"
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#64748B] transition-colors duration-150 hover:bg-amber-200/60 hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/50 dark:text-slate-400 dark:hover:bg-amber-900/40 dark:hover:text-slate-100"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Hero Section */}
         <section className="hero-grid-bg border-b border-[#E5E7EB] dark:border-[#1F2937]">
-          <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.08fr_0.92fr] lg:py-20">
+          <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-8 px-4 py-7 sm:px-6 sm:py-10 lg:grid-cols-[1.08fr_0.92fr] lg:py-14">
             {/* Left Copy & 56px Input */}
-            <div className="min-w-0 space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3 py-1 text-[13px] font-medium text-[#64748B] shadow-2xs dark:border-[#1F2937] dark:bg-[#111827] dark:text-slate-300">
-                <span className="font-semibold text-[#4F46E5] dark:text-indigo-400">নতুন</span>
-                <span aria-hidden="true">·</span>
-                <span>{totalCountLabel}+ প্রিমিয়াম টেমপ্লেট যুক্ত হয়েছে</span>
-              </div>
-
+            <div className="min-w-0 space-y-5">
               <h1
                 className="text-[36px] font-bold leading-[1.16] tracking-tight text-[#0F172A] sm:text-[48px] lg:text-[54px] dark:text-white"
                 style={{ textWrap: 'balance' }}
@@ -364,7 +315,7 @@ export const HomePage: React.FC = () => {
                   className="inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#4F46E5] px-6 text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#4338CA] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/60 sm:h-12"
                 >
                   <Wand2 className="h-4 w-4" />
-                  <span>কার্ড বানান</span>
+                  <span>ট্রায়াল ফ্রি</span>
                 </button>
               </form>
 

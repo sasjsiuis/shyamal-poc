@@ -53,12 +53,6 @@ export const Footer: React.FC = () => {
           >
             আপগ্রেড
           </Link>
-          <Link
-            to="/admin"
-            className="transition-colors hover:text-[#0F172A] whitespace-nowrap dark:hover:text-slate-100"
-          >
-            অ্যাডমিন (Keys)
-          </Link>
         </div>
       </div>
     </footer>

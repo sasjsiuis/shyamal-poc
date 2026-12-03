@@ -163,6 +163,13 @@ interface EditorRightPanelProps {
   onChangeExportQuality: (q: number) => void;
   onDownload: () => void;
   downloadDone: boolean;
+  trialStatus?: {
+    active: boolean;
+    trialCount: number;
+    trialLimit: number;
+    remainingTrials: number;
+  } | null;
+  onOpenSubscriptionModal?: () => void;
   // Layers Controls
   resolvedLayerOrder: string[];
   selectedLayerId: string;
@@ -1705,6 +1712,30 @@ export const EditorRightPanel: React.FC<EditorRightPanelProps> = (props) => {
             </p>
             <p className="mt-1">সোশ্যাল মিডিয়া পোস্ট ও প্রিন্টের জন্য প্রস্তুত</p>
           </div>
+
+          {props.trialStatus && !props.trialStatus.active && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+              {props.trialStatus.remainingTrials > 0 ? (
+                <p className="font-semibold tabular-nums">
+                  ট্রায়াল ফ্রি: {toBengaliDigits(props.trialStatus.remainingTrials)}/
+                  {toBengaliDigits(props.trialStatus.trialLimit)}টি ডাউনলোড বাকি
+                </p>
+              ) : (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">ট্রায়াল ফ্রি শেষ হয়েছে</span>
+                  {props.onOpenSubscriptionModal && (
+                    <button
+                      type="button"
+                      onClick={props.onOpenSubscriptionModal}
+                      className="cursor-pointer font-bold text-[#4F46E5] underline dark:text-indigo-400"
+                    >
+                      সাবস্ক্রিপশন নিন
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <button
             type="button"

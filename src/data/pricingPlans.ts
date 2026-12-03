@@ -25,7 +25,7 @@ export const PRICING_PLANS: PricingPlan[] = [
     id: 'monthly',
     kicker: 'মাসিক প্যাকেজ',
     title: '১ মাস',
-    price: '৮০০ টাকা',
+    price: '৫০০ টাকা',
     features: ['২৫০টি ফটোকার্ড তৈরি করতে পারবেন।'],
   },
   {

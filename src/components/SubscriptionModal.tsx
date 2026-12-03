@@ -7,12 +7,14 @@ interface SubscriptionModalProps {
   isOpen: boolean;
   onClose: () => void;
   onActivated: () => void;
+  reasonMessage?: string | null;
 }
 
 export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   isOpen,
   onClose,
   onActivated,
+  reasonMessage,
 }) => {
   const [licenseKey, setLicenseKey] = useState('');
   const [isActivating, setIsActivating] = useState(false);
@@ -82,10 +84,11 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             <ShieldAlert className="h-6 w-6" />
           </div>
           <h2 className="text-[22px] font-bold tracking-tight text-[#0F172A] dark:text-slate-100">
-            Subscription Required
+            সাবস্ক্রিপশন প্রয়োজন
           </h2>
-          <p className="mt-1 text-[14px] text-[#64748B] dark:text-slate-400">
-            ফটো কার্ড ডাউনলোড করতে একটিভ সাবস্ক্রিপশন প্রয়োজন। নিচের প্ল্যান থেকে বেছে নিন অথবা লাইসেন্স কি অ্যাক্টিভ করুন।
+          <p className="mt-1.5 text-[14px] text-[#64748B] dark:text-slate-400">
+            {reasonMessage ||
+              'আপনার ২ বার ট্রায়াল ফ্রি কার্ড ডাউনলোড শেষ হয়েছে। পরবর্তী কার্ড ডাউনলোড করতে নিচের প্ল্যান থেকে সাবস্ক্রিপশন কিনুন অথবা লাইসেন্স কি অ্যাক্টিভ করুন।'}
           </p>
         </div>
 

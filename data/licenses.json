@@ -1,0 +1,215 @@
+{
+  "licenses": [
+    {
+      "key": "MXB-MON-7K29-X8P1",
+      "plan": "monthly",
+      "planName": "Monthly Subscription",
+      "durationDays": 30,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-MON-3W82-M9Q4",
+      "plan": "monthly",
+      "planName": "Monthly Subscription",
+      "durationDays": 30,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-MON-5F16-H2J8",
+      "plan": "monthly",
+      "planName": "Monthly Subscription",
+      "durationDays": 30,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-MON-89L3-V4N2",
+      "plan": "monthly",
+      "planName": "Monthly Subscription",
+      "durationDays": 30,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-MON-4X71-P6K5",
+      "plan": "monthly",
+      "planName": "Monthly Subscription",
+      "durationDays": 30,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-MON-6R92-T1Q9",
+      "plan": "monthly",
+      "planName": "Monthly Subscription",
+      "durationDays": 30,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-MON-2H45-N8L3",
+      "plan": "monthly",
+      "planName": "Monthly Subscription",
+      "durationDays": 30,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-MON-9C18-K7W4",
+      "plan": "monthly",
+      "planName": "Monthly Subscription",
+      "durationDays": 30,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-MON-1Y63-J5B7",
+      "plan": "monthly",
+      "planName": "Monthly Subscription",
+      "durationDays": 30,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-MON-8D24-F3X6",
+      "plan": "monthly",
+      "planName": "Monthly Subscription",
+      "durationDays": 30,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-3M-9V41-K2L6",
+      "plan": "quarterly",
+      "planName": "3 Months Subscription",
+      "durationDays": 90,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-3M-5R83-N1H7",
+      "plan": "quarterly",
+      "planName": "3 Months Subscription",
+      "durationDays": 90,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-3M-2X64-P8J9",
+      "plan": "quarterly",
+      "planName": "3 Months Subscription",
+      "durationDays": 90,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-3M-7T12-W4Q3",
+      "plan": "quarterly",
+      "planName": "3 Months Subscription",
+      "durationDays": 90,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-3M-4K95-L6M1",
+      "plan": "quarterly",
+      "planName": "3 Months Subscription",
+      "durationDays": 90,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-3M-8H37-C2V5",
+      "plan": "quarterly",
+      "planName": "3 Months Subscription",
+      "durationDays": 90,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-3M-1F59-B9X4",
+      "plan": "quarterly",
+      "planName": "3 Months Subscription",
+      "durationDays": 90,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-3M-6D28-J7R2",
+      "plan": "quarterly",
+      "planName": "3 Months Subscription",
+      "durationDays": 90,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-3M-3Y81-G5K8",
+      "plan": "quarterly",
+      "planName": "3 Months Subscription",
+      "durationDays": 90,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-3M-0W74-T9N6",
+      "plan": "quarterly",
+      "planName": "3 Months Subscription",
+      "durationDays": 90,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-LIFE-2X65-J8D3",
+      "plan": "lifetime",
+      "planName": "Lifetime Subscription",
+      "durationDays": null,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-LIFE-9C14-T4F2",
+      "plan": "lifetime",
+      "planName": "Lifetime Subscription",
+      "durationDays": null,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-LIFE-5H87-K1L9",
+      "plan": "lifetime",
+      "planName": "Lifetime Subscription",
+      "durationDays": null,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-LIFE-3V26-N7P1",
+      "plan": "lifetime",
+      "planName": "Lifetime Subscription",
+      "durationDays": null,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-LIFE-7M49-W2Q8",
+      "plan": "lifetime",
+      "planName": "Lifetime Subscription",
+      "durationDays": null,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-LIFE-1R35-X6J4",
+      "plan": "lifetime",
+      "planName": "Lifetime Subscription",
+      "durationDays": null,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-LIFE-8K92-C3H7",
+      "plan": "lifetime",
+      "planName": "Lifetime Subscription",
+      "durationDays": null,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-LIFE-4B18-F9V6",
+      "plan": "lifetime",
+      "planName": "Lifetime Subscription",
+      "durationDays": null,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-LIFE-6P73-L5G2",
+      "plan": "lifetime",
+      "planName": "Lifetime Subscription",
+      "durationDays": null,
+      "status": "unused"
+    },
+    {
+      "key": "MXB-LIFE-0Q51-D8N4",
+      "plan": "lifetime",
+      "planName": "Lifetime Subscription",
+      "durationDays": null,
+      "status": "unused"
+    }
+  ],
+  "devices": {}
+}

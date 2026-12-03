@@ -299,6 +299,38 @@ export const EditorPage: React.FC = () => {
   const [exportQuality, setExportQuality] = useState<number>(96);
   const [downloadDone, setDownloadDone] = useState(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+  const [subscriptionModalMessage, setSubscriptionModalMessage] = useState<string | null>(null);
+  const [trialStatus, setTrialStatus] = useState<{
+    active: boolean;
+    trialCount: number;
+    trialLimit: number;
+    remainingTrials: number;
+  } | null>(null);
+
+  const refreshSubscriptionStatus = useCallback(async () => {
+    try {
+      const deviceId = getOrCreateDeviceId();
+      const resp = await fetch('/api/subscription/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId }),
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      setTrialStatus({
+        active: Boolean(data.active),
+        trialCount: Number(data.trialCount ?? 0),
+        trialLimit: Number(data.trialLimit ?? 2),
+        remainingTrials: Number(data.remainingTrials ?? 2),
+      });
+    } catch {
+      // ignore network error on status prefetch
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshSubscriptionStatus();
+  }, [refreshSubscriptionStatus]);
 
   const [subheading, setSubheading] = useState<SubheadingSettings>(DEFAULT_SUBHEADING);
   const [customTexts, setCustomTexts] = useState<CustomTextItem[]>([]);
@@ -2617,7 +2649,7 @@ export const EditorPage: React.FC = () => {
   };
 
   // Download Card (preserves exact renderNewsCard export logic)
-  const handleDownloadCard = (alsoNotifySave = false) => {
+  const handleDownloadCard = (alsoNotifySave = false, customToastMessage?: string) => {
     const exportCanvas = document.createElement('canvas');
     exportCanvas.width = effectiveTemplate.canvasWidth;
     exportCanvas.height = effectiveTemplate.canvasHeight;
@@ -2683,9 +2715,9 @@ export const EditorPage: React.FC = () => {
       setDownloadDone(true);
       if (alsoNotifySave) {
         performSaveToIndexedDB(false);
-        showToast('আমার কাজ-এ সেভ হয়েছে ✓', 'success');
+        showToast(customToastMessage || 'আমার কাজ-এ সেভ হয়েছে ✓', 'success', customToastMessage ? 4200 : 2800);
       } else {
-        showToast('ডাউনলোড হয়েছে ✓', 'success');
+        showToast(customToastMessage || 'ডাউনলোড হয়েছে ✓', 'success', customToastMessage ? 4200 : 2800);
       }
       window.setTimeout(() => setDownloadDone(false), 2000);
     };
@@ -2717,12 +2749,32 @@ export const EditorPage: React.FC = () => {
         body: JSON.stringify({ deviceId }),
       });
       const data = await resp.json();
+      if (typeof data.trialCount === 'number' || typeof data.remainingTrials === 'number') {
+        setTrialStatus({
+          active: Boolean(data.subscription && data.subscription.status === 'active'),
+          trialCount: Number(data.trialCount ?? 0),
+          trialLimit: Number(data.trialLimit ?? 2),
+          remainingTrials: Number(data.remainingTrials ?? 0),
+        });
+      }
       if (data.allowed) {
-        handleDownloadCard(alsoNotifySave);
+        let trialToast: string | undefined;
+        if (data.isTrial) {
+          const usedBn = toBengaliDigits(data.trialCount ?? 1);
+          const limitBn = toBengaliDigits(data.trialLimit ?? 2);
+          const rem = Number(data.remainingTrials ?? 0);
+          trialToast =
+            rem > 0
+              ? `ডাউনলোড হয়েছে ✓ · ট্রায়াল ফ্রি (${usedBn}/${limitBn}), আর ${toBengaliDigits(rem)}টি ফ্রি বাকি`
+              : `ডাউনলোড হয়েছে ✓ · ট্রায়াল ফ্রি (${usedBn}/${limitBn}) শেষ, পরের কার্ডে সাবস্ক্রিপশন লাগবে`;
+        }
+        handleDownloadCard(alsoNotifySave, trialToast);
       } else {
+        setSubscriptionModalMessage(data.message || null);
         setShowSubscriptionModal(true);
       }
     } catch {
+      setSubscriptionModalMessage(null);
       setShowSubscriptionModal(true);
     }
   };
@@ -2882,6 +2934,11 @@ export const EditorPage: React.FC = () => {
     onChangeExportQuality: setExportQuality,
     onDownload: () => requestDownloadCard(false),
     downloadDone,
+    trialStatus,
+    onOpenSubscriptionModal: () => {
+      setSubscriptionModalMessage(null);
+      setShowSubscriptionModal(true);
+    },
     // Layers Controls
     resolvedLayerOrder,
     selectedLayerId,
@@ -4098,6 +4155,11 @@ export const EditorPage: React.FC = () => {
               onChangeExportQuality={setExportQuality}
               onExportAndSave={() => requestDownloadCard(true)}
               downloadDone={downloadDone}
+              trialStatus={trialStatus}
+              onOpenSubscriptionModal={() => {
+                setSubscriptionModalMessage(null);
+                setShowSubscriptionModal(true);
+              }}
             />
           ) : null}
         </MobileBottomSheet>
@@ -4107,8 +4169,10 @@ export const EditorPage: React.FC = () => {
       <SubscriptionModal
         isOpen={showSubscriptionModal}
         onClose={() => setShowSubscriptionModal(false)}
+        reasonMessage={subscriptionModalMessage}
         onActivated={() => {
           setShowSubscriptionModal(false);
+          refreshSubscriptionStatus();
           showToast('সাবস্ক্রিপশন অ্যাক্টিভ হয়েছে! এখন ডাউনলোড করতে পারেন।', 'success');
         }}
       />

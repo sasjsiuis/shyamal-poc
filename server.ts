@@ -8,9 +8,10 @@ import {
 } from './api/_lib/newsExtractor.ts';
 import {
   activateLicenseKey,
-  checkAndUpdateDeviceSubscription,
   getDatabase,
+  getDeviceTrialStatus,
   revokeLicenseKey,
+  verifyDownloadPermission,
 } from './api/_lib/subscriptionStore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -29,8 +30,8 @@ async function startServer() {
 
   app.post('/api/subscription/status', (req: Request, res: Response) => {
     const deviceId = String(req.body?.deviceId || '').trim();
-    const activeSub = checkAndUpdateDeviceSubscription(deviceId);
-    res.json({ active: Boolean(activeSub), subscription: activeSub || null });
+    const status = getDeviceTrialStatus(deviceId);
+    res.json(status);
   });
 
   app.post('/api/subscription/activate', (req: Request, res: Response) => {
@@ -42,8 +43,8 @@ async function startServer() {
 
   app.post('/api/subscription/verify-download', (req: Request, res: Response) => {
     const deviceId = String(req.body?.deviceId || '').trim();
-    const activeSub = checkAndUpdateDeviceSubscription(deviceId);
-    res.json({ allowed: Boolean(activeSub), subscription: activeSub || null });
+    const result = verifyDownloadPermission(deviceId);
+    res.json(result);
   });
 
   app.get('/api/admin/licenses', (_req: Request, res: Response) => {

@@ -20,7 +20,10 @@ export interface DeviceSubscription {
   activatedAt: string;
   expiresAt: string | null;
   status: 'active' | 'expired' | 'revoked';
+  trialCount?: number;
 }
+
+export const MAX_FREE_TRIALS = 2;
 
 interface DatabaseSchema {
   licenses: LicenseKeyRecord[];
@@ -182,6 +185,7 @@ export function activateLicenseKey(deviceId: string, rawKey: string): { success:
   lic.activatedAt = now.toISOString();
   lic.expiresAt = expiresAt;
 
+  const existingTrialCount = db.devices[deviceId]?.trialCount ?? 0;
   const subscription: DeviceSubscription = {
     deviceId,
     key: lic.key,
@@ -190,6 +194,7 @@ export function activateLicenseKey(deviceId: string, rawKey: string): { success:
     activatedAt: now.toISOString(),
     expiresAt,
     status: 'active',
+    trialCount: existingTrialCount,
   };
 
   db.devices[deviceId] = subscription;
@@ -213,3 +218,112 @@ export function revokeLicenseKey(key: string): boolean {
   saveDb(db);
   return true;
 }
+
+export function getDeviceTrialStatus(deviceId: string): {
+  active: boolean;
+  subscription: DeviceSubscription | null;
+  trialCount: number;
+  trialLimit: number;
+  remainingTrials: number;
+} {
+  const activeSub = checkAndUpdateDeviceSubscription(deviceId);
+  if (activeSub) {
+    return {
+      active: true,
+      subscription: activeSub,
+      trialCount: activeSub.trialCount ?? MAX_FREE_TRIALS,
+      trialLimit: MAX_FREE_TRIALS,
+      remainingTrials: 0,
+    };
+  }
+
+  const db = ensureDb();
+  const devRecord = deviceId ? db.devices[deviceId] : undefined;
+  const used = Math.min(MAX_FREE_TRIALS, devRecord?.trialCount ?? 0);
+  return {
+    active: false,
+    subscription: null,
+    trialCount: used,
+    trialLimit: MAX_FREE_TRIALS,
+    remainingTrials: Math.max(0, MAX_FREE_TRIALS - used),
+  };
+}
+
+export function verifyDownloadPermission(deviceId: string): {
+  allowed: boolean;
+  isTrial: boolean;
+  trialCount: number;
+  trialLimit: number;
+  remainingTrials: number;
+  subscription: DeviceSubscription | null;
+  message: string;
+} {
+  if (!deviceId) {
+    return {
+      allowed: false,
+      isTrial: false,
+      trialCount: MAX_FREE_TRIALS,
+      trialLimit: MAX_FREE_TRIALS,
+      remainingTrials: 0,
+      subscription: null,
+      message: 'Device ID missing',
+    };
+  }
+
+  const sub = checkAndUpdateDeviceSubscription(deviceId);
+  const db = ensureDb();
+
+  if (sub && sub.status === 'active') {
+    return {
+      allowed: true,
+      isTrial: false,
+      trialCount: sub.trialCount ?? MAX_FREE_TRIALS,
+      trialLimit: MAX_FREE_TRIALS,
+      remainingTrials: 0,
+      subscription: sub,
+      message: 'Active subscription',
+    };
+  }
+
+  let devRecord = db.devices[deviceId];
+  if (!devRecord) {
+    devRecord = {
+      deviceId,
+      key: '',
+      plan: 'monthly',
+      planName: 'Trial',
+      activatedAt: new Date().toISOString(),
+      expiresAt: null,
+      status: 'expired',
+      trialCount: 0,
+    };
+    db.devices[deviceId] = devRecord;
+  }
+
+  const currentTrials = devRecord.trialCount ?? 0;
+  if (currentTrials < MAX_FREE_TRIALS) {
+    devRecord.trialCount = currentTrials + 1;
+    saveDb(db);
+    const remaining = MAX_FREE_TRIALS - devRecord.trialCount;
+    return {
+      allowed: true,
+      isTrial: true,
+      trialCount: devRecord.trialCount,
+      trialLimit: MAX_FREE_TRIALS,
+      remainingTrials: remaining,
+      subscription: null,
+      message: `ট্রায়াল ফ্রি (${devRecord.trialCount}/${MAX_FREE_TRIALS}) ডাউনলোড সফল হয়েছে`,
+    };
+  }
+
+  return {
+    allowed: false,
+    isTrial: false,
+    trialCount: currentTrials,
+    trialLimit: MAX_FREE_TRIALS,
+    remainingTrials: 0,
+    subscription: null,
+    message: 'আপনার ২ বার ট্রায়াল ফ্রি শেষ হয়েছে। পরবর্তী কার্ড ডাউনলোড করতে সাবস্ক্রিপশন কিনুন।',
+  };
+}
+

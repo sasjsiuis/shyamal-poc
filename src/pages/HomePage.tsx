@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUpRight,
-  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -18,6 +17,8 @@ import {
   Smartphone,
   Sparkles,
   Type,
+  Volume2,
+  VolumeX,
   Wand2,
   X,
 } from 'lucide-react';
@@ -74,6 +75,37 @@ export const HomePage: React.FC = () => {
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
   const [isHeroHovered, setIsHeroHovered] = useState(false);
   const [showFreeNotice, setShowFreeNotice] = useState(true);
+  const [heroMode, setHeroMode] = useState<'video' | 'slides'>('video');
+  const [isVideoMuted, setIsVideoMuted] = useState(false);
+  const userManuallyMutedRef = useRef(false);
+  const demoVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  const toggleDemoVideoMute = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const videoEl = demoVideoRef.current;
+    const currentMuted = videoEl ? videoEl.muted : isVideoMuted;
+    const next = !currentMuted;
+    userManuallyMutedRef.current = next;
+    setIsVideoMuted(next);
+    if (videoEl) {
+      videoEl.muted = next;
+      if (!next && videoEl.paused) {
+        videoEl.play().catch(() => {});
+      }
+    }
+  };
+
+  const handleReplayHeroVideo = () => {
+    setHeroMode('video');
+    window.setTimeout(() => {
+      const videoEl = demoVideoRef.current;
+      if (!videoEl) return;
+      videoEl.currentTime = 0;
+      videoEl.muted = userManuallyMutedRef.current;
+      setIsVideoMuted(userManuallyMutedRef.current);
+      videoEl.play().catch(() => {});
+    }, 30);
+  };
 
   useEffect(() => {
     let active = true;
@@ -117,13 +149,81 @@ export const HomePage: React.FC = () => {
     return picked.slice(0, 10);
   }, []);
 
+  // Autoplay hero video immediately on entry with sound ON; if browser policy blocks unmuted autoplay,
+  // start muted immediately and unmute automatically on the user's first interaction.
   useEffect(() => {
-    if (isHeroHovered || heroShowcaseTemplates.length <= 1) return;
+    if (heroMode !== 'video') return;
+    const videoEl = demoVideoRef.current;
+    if (!videoEl) return;
+
+    let cancelled = false;
+    let gestureAttached = false;
+
+    const handleFirstGesture = (ev: Event) => {
+      const target = ev.target as HTMLElement | null;
+      if (target?.closest('[data-hero-mute-btn="true"]')) {
+        cleanupGesture();
+        return;
+      }
+      if (!userManuallyMutedRef.current && demoVideoRef.current) {
+        demoVideoRef.current.muted = false;
+        setIsVideoMuted(false);
+        if (demoVideoRef.current.paused) {
+          demoVideoRef.current.play().catch(() => {});
+        }
+      }
+      cleanupGesture();
+    };
+
+    const attachGesture = () => {
+      if (gestureAttached) return;
+      gestureAttached = true;
+      window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+      window.addEventListener('keydown', handleFirstGesture, { passive: true });
+    };
+
+    const cleanupGesture = () => {
+      if (!gestureAttached) return;
+      gestureAttached = false;
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+    };
+
+    const startPlayback = async () => {
+      videoEl.muted = userManuallyMutedRef.current;
+      setIsVideoMuted(userManuallyMutedRef.current);
+      try {
+        await videoEl.play();
+      } catch {
+        if (cancelled) return;
+        if (!userManuallyMutedRef.current) {
+          videoEl.muted = true;
+          setIsVideoMuted(true);
+          try {
+            await videoEl.play();
+          } catch {
+            // ignore if playback blocked completely until gesture
+          }
+          attachGesture();
+        }
+      }
+    };
+
+    startPlayback();
+
+    return () => {
+      cancelled = true;
+      cleanupGesture();
+    };
+  }, [heroMode]);
+
+  useEffect(() => {
+    if (heroMode !== 'slides' || isHeroHovered || heroShowcaseTemplates.length <= 1) return;
     const timer = window.setInterval(() => {
       setActiveHeroSlide((prev) => (prev + 1) % heroShowcaseTemplates.length);
     }, 2800);
     return () => window.clearInterval(timer);
-  }, [isHeroHovered, heroShowcaseTemplates.length]);
+  }, [heroMode, isHeroHovered, heroShowcaseTemplates.length]);
 
   const popularTemplates = useMemo(() => {
     const picked = POPULAR_TEMPLATE_IDS.map((id) => ALL_TEMPLATES.find((t) => t.id === id)).filter(
@@ -170,21 +270,21 @@ export const HomePage: React.FC = () => {
       <Navbar />
 
       <main className="flex-1">
-        {/* Free Trial Notice Banner */}
+        {/* 2-Card Free Trial Notice Banner */}
         {showFreeNotice && (
           <div
             role="region"
-            aria-label="ফ্রি ব্যবহারের নোটিশ"
+            aria-label="ট্রায়াল ফ্রি নোটিশ"
             className="border-b border-amber-200/90 bg-amber-50/85 dark:border-amber-900/50 dark:bg-amber-950/30"
           >
             <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:flex-nowrap sm:px-6">
               <div className="flex min-w-0 items-center gap-2.5 text-[13.5px] leading-snug text-[#0F172A] dark:text-slate-100">
-                <Calendar className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                <Sparkles className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
                 <p className="min-w-0">
-                  <span className="font-semibold">৩ ডিসেম্বর পর্যন্ত সম্পূর্ণ ফ্রি ব্যবহার করুন</span>
+                  <span className="font-semibold">২ বার ট্রায়াল ফ্রি — ২টি কার্ড ফ্রি ডাউনলোড করুন</span>
                   <span className="hidden text-[#64748B] sm:inline dark:text-slate-300">
                     {' '}
-                    · এরপর নিরবচ্ছিন্ন ব্যবহারের জন্য পছন্দের প্যাকেজে আপগ্রেড করুন
+                    · এরপর নিরবচ্ছিন্ন ব্যবহারের জন্য পছন্দের প্যাকেজে সাবস্ক্রিপশন নিন
                   </span>
                 </p>
               </div>
@@ -195,7 +295,7 @@ export const HomePage: React.FC = () => {
                   onClick={scrollToUpgradeSection}
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-300/90 bg-white px-3 text-[13px] font-semibold text-[#0F172A] shadow-2xs transition-colors duration-150 hover:bg-amber-100/70 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/50 dark:border-amber-800/70 dark:bg-[#111827] dark:text-slate-100 dark:hover:bg-amber-950/60"
                 >
-                  <span>আপগ্রেড দেখুন</span>
+                  <span>সাবস্ক্রিপশন দেখুন</span>
                   <ArrowRight className="h-3.5 w-3.5 text-[#4F46E5] dark:text-indigo-400" />
                 </a>
                 <button
@@ -271,7 +371,7 @@ export const HomePage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-[#64748B] dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-4 w-4 text-[#10B981]" />
-                  <span>৩ ডিসেম্বর পর্যন্ত ফ্রি</span>
+                  <span>২ বার ট্রায়াল ফ্রি</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-4 w-4 text-[#10B981]" />
@@ -284,7 +384,7 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Right: Animated 10-Card Sliding Showcase */}
+            {/* Right: Hero Demo Video first -> then Animated 10-Card Sliding Showcase */}
             <div
               className="relative mx-auto w-full max-w-[430px] lg:ml-auto"
               onMouseEnter={() => setIsHeroHovered(true)}
@@ -313,95 +413,177 @@ export const HomePage: React.FC = () => {
                 )}
               </div>
 
-              {/* Foreground animated 10-card slider */}
+              {/* Foreground Showcase: Video plays on entry -> Photocard Slides after video ends */}
               <div className="relative z-10 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white p-2.5 shadow-xl dark:border-[#1F2937] dark:bg-[#111827]">
-                <div className="relative overflow-hidden rounded-lg">
-                  <div
-                    className="flex transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
-                    style={{ transform: `translateX(-${activeHeroSlide * 100}%)` }}
-                  >
-                    {heroShowcaseTemplates.map((tpl) => (
-                      <div
-                        key={tpl.id}
-                        onClick={() => handleOpenTemplateEditor(tpl.id)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            handleOpenTemplateEditor(tpl.id);
-                          }
+                {heroMode === 'video' ? (
+                  <>
+                    <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-white dark:bg-[#0B0F19]">
+                      <video
+                        ref={demoVideoRef}
+                        src="/assets/aistudio/mxb-photocard-homepage-1x1-v3_1f7fcf6c.mp4"
+                        autoPlay
+                        muted={isVideoMuted}
+                        playsInline
+                        preload="auto"
+                        onVolumeChange={(e) => setIsVideoMuted(e.currentTarget.muted)}
+                        onEnded={() => {
+                          setActiveHeroSlide(0);
+                          setHeroMode('slides');
                         }}
-                        title={`${tpl.name} — ক্লিক করে এডিট করুন`}
-                        className="group relative w-full shrink-0 cursor-pointer"
+                        onError={() => {
+                          setActiveHeroSlide(0);
+                          setHeroMode('slides');
+                        }}
+                        aria-label="MXB ফটোকার্ড ডেমো ভিডিও"
+                        className="h-full w-full object-contain"
+                      />
+
+                      <button
+                        type="button"
+                        data-hero-mute-btn="true"
+                        onClick={toggleDemoVideoMute}
+                        aria-label={isVideoMuted ? 'শব্দ চালু করুন' : 'শব্দ বন্ধ করুন'}
+                        title={isVideoMuted ? 'শব্দ চালু করুন' : 'শব্দ বন্ধ করুন'}
+                        className="absolute right-2.5 top-2.5 z-10 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/25 bg-[#0F172A]/80 px-2.5 text-[11.5px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-[#4F46E5]"
                       >
-                        <TemplatePreviewCanvas template={tpl} size={460} eager />
-                        <span className="pointer-events-none absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-[#0F172A]/75 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-100">
-                          <Pencil className="h-3 w-3" />
-                          <span>এডিট করুন</span>
+                        {isVideoMuted ? (
+                          <>
+                            <VolumeX className="h-3.5 w-3.5" />
+                            <span>সাউন্ড অন</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="h-3.5 w-3.5" />
+                            <span>সাউন্ড অফ</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="rounded bg-[#EEF2FF] px-1.5 py-0.5 text-[11px] font-bold text-[#4F46E5] dark:bg-indigo-950/70 dark:text-indigo-300">
+                          ভিডিও
+                        </span>
+                        <span className="truncate text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                          শেষ হলেই ফটোকার্ড স্লাইড হবে
                         </span>
                       </div>
-                    ))}
-                  </div>
 
-                  {/* Prev / Next Mini Controls */}
-                  <button
-                    type="button"
-                    aria-label="আগের কার্ড"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveHeroSlide(
-                        (prev) =>
-                          (prev - 1 + heroShowcaseTemplates.length) % heroShowcaseTemplates.length
-                      );
-                    }}
-                    className="absolute left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-[#0F172A]/55 text-white backdrop-blur-xs transition-all hover:bg-[#4F46E5]"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="পরের কার্ড"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveHeroSlide((prev) => (prev + 1) % heroShowcaseTemplates.length);
-                    }}
-                    className="absolute right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-[#0F172A]/55 text-white backdrop-blur-xs transition-all hover:bg-[#4F46E5]"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveHeroSlide(0);
+                          setHeroMode('slides');
+                        }}
+                        className="shrink-0 cursor-pointer text-[11.5px] font-semibold text-[#4F46E5] hover:underline dark:text-indigo-400"
+                      >
+                        কার্ড দেখুন →
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="relative overflow-hidden rounded-lg">
+                      <div
+                        className="flex transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+                        style={{ transform: `translateX(-${activeHeroSlide * 100}%)` }}
+                      >
+                        {heroShowcaseTemplates.map((tpl) => (
+                          <div
+                            key={tpl.id}
+                            onClick={() => handleOpenTemplateEditor(tpl.id)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleOpenTemplateEditor(tpl.id);
+                              }
+                            }}
+                            title={`${tpl.name} — ক্লিক করে এডিট করুন`}
+                            className="group relative w-full shrink-0 cursor-pointer"
+                          >
+                            <TemplatePreviewCanvas template={tpl} size={460} eager />
+                            <span className="pointer-events-none absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-[#0F172A]/75 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-100">
+                              <Pencil className="h-3 w-3" />
+                              <span>এডিট করুন</span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
 
-                {/* Slide Indicator Bar (10 cards) */}
-                <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <span className="rounded bg-[#EEF2FF] px-1.5 py-0.5 text-[11px] font-bold text-[#4F46E5] tabular-nums dark:bg-indigo-950/70 dark:text-indigo-300">
-                      {toBengaliDigits(activeHeroSlide + 1)}/{toBengaliDigits(heroShowcaseTemplates.length)}
-                    </span>
-                    <span className="truncate text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
-                      {heroShowcaseTemplates[activeHeroSlide]?.name}
-                    </span>
-                  </div>
+                      {/* Prev / Next Mini Controls */}
+                      <button
+                        type="button"
+                        aria-label="আগের কার্ড"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveHeroSlide(
+                            (prev) =>
+                              (prev - 1 + heroShowcaseTemplates.length) %
+                              heroShowcaseTemplates.length
+                          );
+                        }}
+                        className="absolute left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-[#0F172A]/55 text-white backdrop-blur-xs transition-all hover:bg-[#4F46E5]"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="পরের কার্ড"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveHeroSlide((prev) => (prev + 1) % heroShowcaseTemplates.length);
+                        }}
+                        className="absolute right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-[#0F172A]/55 text-white backdrop-blur-xs transition-all hover:bg-[#4F46E5]"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
 
-                  <div className="flex shrink-0 items-center gap-1">
-                    {heroShowcaseTemplates.map((tpl, idx) => {
-                      const active = idx === activeHeroSlide;
-                      return (
+                    {/* Slide Indicator Bar (10 cards) */}
+                    <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="rounded bg-[#EEF2FF] px-1.5 py-0.5 text-[11px] font-bold text-[#4F46E5] tabular-nums dark:bg-indigo-950/70 dark:text-indigo-300">
+                          {toBengaliDigits(activeHeroSlide + 1)}/
+                          {toBengaliDigits(heroShowcaseTemplates.length)}
+                        </span>
+                        <span className="truncate text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                          {heroShowcaseTemplates[activeHeroSlide]?.name}
+                        </span>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <div className="flex items-center gap-1">
+                          {heroShowcaseTemplates.map((tpl, idx) => {
+                            const active = idx === activeHeroSlide;
+                            return (
+                              <button
+                                key={tpl.id}
+                                type="button"
+                                aria-label={`${tpl.name} (${toBengaliDigits(idx + 1)})`}
+                                onClick={() => setActiveHeroSlide(idx)}
+                                className={`h-1.5 cursor-pointer rounded-full transition-all duration-300 ${
+                                  active
+                                    ? 'w-4 bg-[#4F46E5]'
+                                    : 'w-1.5 bg-slate-300 hover:bg-slate-400 dark:bg-gray-700'
+                                }`}
+                              />
+                            );
+                          })}
+                        </div>
                         <button
-                          key={tpl.id}
                           type="button"
-                          aria-label={`${tpl.name} (${toBengaliDigits(idx + 1)})`}
-                          onClick={() => setActiveHeroSlide(idx)}
-                          className={`h-1.5 cursor-pointer rounded-full transition-all duration-300 ${
-                            active
-                              ? 'w-4 bg-[#4F46E5]'
-                              : 'w-1.5 bg-slate-300 hover:bg-slate-400 dark:bg-gray-700'
-                          }`}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
+                          onClick={handleReplayHeroVideo}
+                          className="cursor-pointer text-[11px] font-semibold text-[#4F46E5] hover:underline dark:text-indigo-400"
+                        >
+                          ভিডিও
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -676,8 +858,8 @@ export const HomePage: React.FC = () => {
                 আপনার পেজের জন্য সেরা প্যাকেজ বেছে নিন
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[#64748B] dark:text-slate-400">
-                ৩ ডিসেম্বর পর্যন্ত সম্পূর্ণ ফ্রি ব্যবহার করুন। এরপর যেকোনো প্যাকেজ চালু করতে সরাসরি
-                হোয়াটসঅ্যাপে যোগাযোগ করুন।
+                প্রথমে ২টি কার্ড ট্রায়াল ফ্রি বানিয়ে ও ডাউনলোড করে দেখুন। এরপর যেকোনো প্যাকেজ চালু
+                করতে সরাসরি হোয়াটসঅ্যাপে যোগাযোগ করুন।
               </p>
             </div>
 
@@ -776,7 +958,7 @@ export const HomePage: React.FC = () => {
                 আজকের প্রথম কার্ডটা বানিয়ে ফেলুন
               </h2>
               <p className="mt-1 text-[14px] text-slate-300">
-                ৩ ডিসেম্বর পর্যন্ত সম্পূর্ণ ফ্রি, কোনো অ্যাকাউন্ট ছাড়াই।
+                প্রথম ২টি কার্ড ট্রায়াল ফ্রি, কোনো অ্যাকাউন্ট ছাড়াই।
               </p>
             </div>
             <Link

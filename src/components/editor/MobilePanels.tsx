@@ -153,6 +153,13 @@ export interface MobilePanelsProps {
   onChangeExportQuality: (q: number) => void;
   onExportAndSave: () => void;
   downloadDone: boolean;
+  trialStatus?: {
+    active: boolean;
+    trialCount: number;
+    trialLimit: number;
+    remainingTrials: number;
+  } | null;
+  onOpenSubscriptionModal?: () => void;
 }
 
 const SliderHeaderRow: React.FC<{
@@ -1448,6 +1455,30 @@ export const MobilePanels: React.FC<MobilePanelsProps> = (props) => {
           {toBengaliDigits(props.effectiveTemplate.canvasHeight)} px
         </strong>
       </div>
+
+      {props.trialStatus && !props.trialStatus.active && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+          {props.trialStatus.remainingTrials > 0 ? (
+            <span className="font-semibold tabular-nums">
+              ট্রায়াল ফ্রি: {toBengaliDigits(props.trialStatus.remainingTrials)}/
+              {toBengaliDigits(props.trialStatus.trialLimit)}টি ডাউনলোড বাকি
+            </span>
+          ) : (
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold">ট্রায়াল ফ্রি শেষ হয়েছে</span>
+              {props.onOpenSubscriptionModal && (
+                <button
+                  type="button"
+                  onClick={props.onOpenSubscriptionModal}
+                  className="cursor-pointer font-bold text-[#4F46E5] underline dark:text-indigo-400"
+                >
+                  সাবস্ক্রিপশন নিন
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <button
         type="button"

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Crown, KeyRound, MessageCircle, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { PRICING_PLANS, buildWhatsAppUpgradeUrl } from '../data/pricingPlans';
-import { getOrCreateDeviceId } from '../utils/deviceStorage';
+import { hydrateDeviceStorage } from '../utils/deviceStorage';
 
 interface SubscriptionModalProps {
   isOpen: boolean;
@@ -70,7 +70,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     setMessage(null);
 
     try {
-      const deviceId = getOrCreateDeviceId();
+      const { deviceId } = await hydrateDeviceStorage();
       const resp = await fetch('/api/subscription/activate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

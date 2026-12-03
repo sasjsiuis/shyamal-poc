@@ -304,7 +304,76 @@ export function revokeLicenseKey(key: string): boolean {
   return true;
 }
 
-export function getDeviceTrialStatus(deviceId: string): {
+export interface VerificationFallbackContext {
+  cookieTrials?: number;
+  clientTrials?: number;
+  cookieLicenseKey?: string;
+}
+
+function clampTrialCount(val: unknown): number {
+  const num = Number(val);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.min(MAX_FREE_TRIALS, Math.floor(num));
+}
+
+function resolveCookieSubscription(
+  safeDeviceId: string,
+  cookieLicenseKey?: string
+): DeviceSubscription | null {
+  const cleanCookieKey = normalizeLicenseKey(cookieLicenseKey);
+  if (!cleanCookieKey || !safeDeviceId) return null;
+
+  const db = ensureDb();
+  const lic = db.licenses.find((l) => l.key.toUpperCase() === cleanCookieKey);
+  if (!lic) return null;
+  if (lic.status === 'revoked' || lic.status === 'expired') return null;
+
+  if (lic.status === 'active') {
+    if (lic.expiresAt && new Date() > new Date(lic.expiresAt)) {
+      lic.status = 'expired';
+      saveDb(db);
+      return null;
+    }
+    if (lic.activatedByDevice && lic.activatedByDevice !== safeDeviceId) {
+      return null;
+    }
+  }
+
+  // Only restore from server-set HttpOnly cookie if DB had no record (e.g., ephemeral serverless instance)
+  if (lic.status === 'unused' || lic.activatedByDevice === safeDeviceId) {
+    const now = new Date();
+    let expiresAt: string | null = lic.expiresAt ?? null;
+    if (lic.status === 'unused' && lic.durationDays !== null) {
+      const exp = new Date(now.getTime());
+      exp.setDate(exp.getDate() + lic.durationDays);
+      expiresAt = exp.toISOString();
+    }
+    lic.status = 'active';
+    lic.activatedByDevice = safeDeviceId;
+    lic.activatedAt = lic.activatedAt || now.toISOString();
+    lic.expiresAt = expiresAt;
+    const restored: DeviceSubscription = {
+      deviceId: safeDeviceId,
+      key: lic.key,
+      plan: lic.plan,
+      planName: lic.planName,
+      activatedAt: lic.activatedAt,
+      expiresAt,
+      status: 'active',
+      trialCount: db.devices[safeDeviceId]?.trialCount ?? 0,
+    };
+    db.devices[safeDeviceId] = restored;
+    saveDb(db);
+    return restored;
+  }
+
+  return null;
+}
+
+export function getDeviceTrialStatus(
+  deviceId: string,
+  context?: VerificationFallbackContext
+): {
   active: boolean;
   subscription: DeviceSubscription | null;
   trialCount: number;
@@ -312,7 +381,10 @@ export function getDeviceTrialStatus(deviceId: string): {
   remainingTrials: number;
 } {
   const safeDeviceId = sanitizeDeviceId(deviceId);
-  const activeSub = checkAndUpdateDeviceSubscription(safeDeviceId);
+  const activeSub =
+    checkAndUpdateDeviceSubscription(safeDeviceId) ||
+    resolveCookieSubscription(safeDeviceId, context?.cookieLicenseKey);
+
   if (activeSub) {
     return {
       active: true,
@@ -325,7 +397,11 @@ export function getDeviceTrialStatus(deviceId: string): {
 
   const db = ensureDb();
   const devRecord = safeDeviceId ? db.devices[safeDeviceId] : undefined;
-  const used = Math.min(MAX_FREE_TRIALS, devRecord?.trialCount ?? 0);
+  const dbTrials = clampTrialCount(devRecord?.trialCount ?? 0);
+  const cookieTrials = clampTrialCount(context?.cookieTrials ?? 0);
+  const clientTrials = clampTrialCount(context?.clientTrials ?? 0);
+  const used = Math.max(dbTrials, cookieTrials, clientTrials);
+
   return {
     active: false,
     subscription: null,
@@ -355,7 +431,8 @@ export function isFreePartnerPortalUrl(rawUrl: unknown): boolean {
 
 export function verifyDownloadPermission(
   deviceId: string,
-  rawNewsUrl?: string
+  rawNewsUrl?: string,
+  context?: VerificationFallbackContext
 ): {
   allowed: boolean;
   isTrial: boolean;
@@ -380,7 +457,9 @@ export function verifyDownloadPermission(
     };
   }
 
-  const sub = checkAndUpdateDeviceSubscription(safeDeviceId);
+  const sub =
+    checkAndUpdateDeviceSubscription(safeDeviceId) ||
+    resolveCookieSubscription(safeDeviceId, context?.cookieLicenseKey);
   const db = ensureDb();
 
   if (sub && sub.status === 'active') {
@@ -397,16 +476,19 @@ export function verifyDownloadPermission(
   }
 
   const devRecordExisting = db.devices[safeDeviceId];
-  const existingTrials = Math.min(MAX_FREE_TRIALS, devRecordExisting?.trialCount ?? 0);
+  const dbTrials = clampTrialCount(devRecordExisting?.trialCount ?? 0);
+  const cookieTrials = clampTrialCount(context?.cookieTrials ?? 0);
+  const clientTrials = clampTrialCount(context?.clientTrials ?? 0);
+  const effectiveUsed = Math.max(dbTrials, cookieTrials, clientTrials);
 
   if (isFreePartnerPortalUrl(rawNewsUrl)) {
     return {
       allowed: true,
       isTrial: false,
       isPartnerFree: true,
-      trialCount: existingTrials,
+      trialCount: effectiveUsed,
       trialLimit: MAX_FREE_TRIALS,
-      remainingTrials: Math.max(0, MAX_FREE_TRIALS - existingTrials),
+      remainingTrials: Math.max(0, MAX_FREE_TRIALS - effectiveUsed),
       subscription: null,
       message: 'ফ্রি পার্টনার পোর্টাল — আনলিমিটেড ফ্রি ডাউনলোড',
     };
@@ -422,14 +504,15 @@ export function verifyDownloadPermission(
       activatedAt: new Date().toISOString(),
       expiresAt: null,
       status: 'expired',
-      trialCount: 0,
+      trialCount: effectiveUsed,
     };
     db.devices[safeDeviceId] = devRecord;
+  } else if (effectiveUsed > (devRecord.trialCount ?? 0)) {
+    devRecord.trialCount = effectiveUsed;
   }
 
-  const currentTrials = devRecord.trialCount ?? 0;
-  if (currentTrials < MAX_FREE_TRIALS) {
-    devRecord.trialCount = currentTrials + 1;
+  if (effectiveUsed < MAX_FREE_TRIALS) {
+    devRecord.trialCount = effectiveUsed + 1;
     saveDb(db);
     const remaining = MAX_FREE_TRIALS - devRecord.trialCount;
     return {
@@ -444,11 +527,16 @@ export function verifyDownloadPermission(
     };
   }
 
+  if (devRecord.trialCount !== effectiveUsed) {
+    devRecord.trialCount = effectiveUsed;
+    saveDb(db);
+  }
+
   return {
     allowed: false,
     isTrial: false,
     isPartnerFree: false,
-    trialCount: currentTrials,
+    trialCount: effectiveUsed,
     trialLimit: MAX_FREE_TRIALS,
     remainingTrials: 0,
     subscription: null,

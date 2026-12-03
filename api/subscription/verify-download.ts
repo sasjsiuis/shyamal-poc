@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { readJsonBody, sendJson, setApiCorsHeaders } from '../_lib/httpUtils.ts';
-import { verifyDownloadPermission } from '../_lib/subscriptionStore.ts';
+import { processVerifyDownload } from '../_lib/subscriptionHttp.ts';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   setApiCorsHeaders(res, 'POST, OPTIONS');
@@ -18,9 +18,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   try {
     const body = await readJsonBody(req);
-    const deviceId = typeof body.deviceId === 'string' ? body.deviceId : '';
-    const newsUrl = typeof body.newsUrl === 'string' ? body.newsUrl : '';
-    const result = verifyDownloadPermission(deviceId, newsUrl);
+    const result = processVerifyDownload(req, res, body);
     sendJson(res, 200, result);
   } catch {
     sendJson(res, 400, { allowed: false, message: 'Invalid request body' });

@@ -21,8 +21,8 @@ import { LogoEditorModal } from '../components/LogoEditorModal';
 import { RangeSlider } from '../components/RangeSlider';
 import { SubscriptionModal } from '../components/SubscriptionModal';
 import { useToast } from '../components/Toast';
-import { getOrCreateDeviceId } from '../utils/deviceStorage';
-import { getFreePartnerPortalLabel } from '../utils/partnerPortals';
+import { hydrateDeviceStorage, persistTrialCount } from '../utils/deviceStorage';
+import { getFreePartnerPortalLabel, isFreePartnerPortalUrl } from '../utils/partnerPortals';
 import { EditorRightPanel, type ParsedWord } from '../components/editor/EditorRightPanel';
 import { EDITOR_TABS, EditorSidebar, type EditorTabId } from '../components/editor/EditorSidebar';
 import { EditorTopBar, type AutoSaveStatus } from '../components/editor/EditorTopBar';
@@ -310,19 +310,24 @@ export const EditorPage: React.FC = () => {
 
   const refreshSubscriptionStatus = useCallback(async () => {
     try {
-      const deviceId = getOrCreateDeviceId();
+      const { deviceId, trialCount: localTrials } = await hydrateDeviceStorage();
       const resp = await fetch('/api/subscription/status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId }),
+        body: JSON.stringify({ deviceId, clientTrials: localTrials }),
       });
       if (!resp.ok) return;
       const data = await resp.json();
+      const active = Boolean(data.active);
+      const limit = Number(data.trialLimit ?? 2);
+      const nextTrials = active
+        ? Number(data.trialCount ?? localTrials)
+        : persistTrialCount(Number(data.trialCount ?? localTrials));
       setTrialStatus({
-        active: Boolean(data.active),
-        trialCount: Number(data.trialCount ?? 0),
-        trialLimit: Number(data.trialLimit ?? 2),
-        remainingTrials: Number(data.remainingTrials ?? 2),
+        active,
+        trialCount: nextTrials,
+        trialLimit: limit,
+        remainingTrials: active ? 0 : Math.max(0, limit - nextTrials),
       });
     } catch {
       // ignore network error on status prefetch
@@ -2789,32 +2794,45 @@ export const EditorPage: React.FC = () => {
 
   const requestDownloadCard = async (alsoNotifySave = false) => {
     try {
-      const deviceId = getOrCreateDeviceId();
+      const { deviceId, trialCount: localTrials } = await hydrateDeviceStorage();
       const resp = await fetch('/api/subscription/verify-download', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId, newsUrl }),
+        body: JSON.stringify({ deviceId, newsUrl, clientTrials: localTrials }),
       });
       const data = await resp.json();
-      if (typeof data.trialCount === 'number' || typeof data.remainingTrials === 'number') {
-        setTrialStatus({
-          active: Boolean(data.subscription && data.subscription.status === 'active'),
-          trialCount: Number(data.trialCount ?? 0),
-          trialLimit: Number(data.trialLimit ?? 2),
-          remainingTrials: Number(data.remainingTrials ?? 0),
-        });
-      }
-      if (data.allowed) {
+      const isActiveSub = Boolean(data.subscription && data.subscription.status === 'active');
+      const isPartnerFree = Boolean(data.isPartnerFree) && isFreePartnerPortalUrl(newsUrl);
+      const limit = Number(data.trialLimit ?? 2);
+      const nextTrials = isActiveSub
+        ? Number(data.trialCount ?? localTrials)
+        : persistTrialCount(
+            typeof data.trialCount === 'number' ? data.trialCount : localTrials
+          );
+
+      setTrialStatus({
+        active: isActiveSub,
+        trialCount: nextTrials,
+        trialLimit: limit,
+        remainingTrials: isActiveSub ? 0 : Math.max(0, limit - nextTrials),
+      });
+
+      const canDownload =
+        resp.ok &&
+        data.allowed === true &&
+        (isActiveSub || isPartnerFree || (Boolean(data.isTrial) && localTrials < limit));
+
+      if (canDownload) {
         let trialToast: string | undefined;
-        if (data.isPartnerFree) {
+        if (isPartnerFree) {
           const portalLabel = getFreePartnerPortalLabel(newsUrl);
           trialToast = portalLabel
             ? `ডাউনলোড হয়েছে ✓ · ফ্রি পোর্টাল (${portalLabel})`
             : 'ডাউনলোড হয়েছে ✓ · ফ্রি পার্টনার পোর্টাল';
         } else if (data.isTrial) {
-          const usedBn = toBengaliDigits(data.trialCount ?? 1);
-          const limitBn = toBengaliDigits(data.trialLimit ?? 2);
-          const rem = Number(data.remainingTrials ?? 0);
+          const usedBn = toBengaliDigits(nextTrials);
+          const limitBn = toBengaliDigits(limit);
+          const rem = Math.max(0, limit - nextTrials);
           trialToast =
             rem > 0
               ? `ডাউনলোড হয়েছে ✓ · ট্রায়াল ফ্রি (${usedBn}/${limitBn}), আর ${toBengaliDigits(rem)}টি ফ্রি বাকি`
@@ -2822,7 +2840,10 @@ export const EditorPage: React.FC = () => {
         }
         handleDownloadCard(alsoNotifySave, trialToast);
       } else {
-        setSubscriptionModalMessage(data.message || null);
+        setSubscriptionModalMessage(
+          data.message ||
+            'আপনার ২ বার ট্রায়াল ফ্রি শেষ হয়েছে। bangla-times.com ও shyamalsylhet.net ছাড়া অন্য পোর্টালের কার্ড ডাউনলোড করতে সাবস্ক্রিপশন আপগ্রেড করুন।'
+        );
         setShowSubscriptionModal(true);
       }
     } catch {

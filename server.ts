@@ -7,12 +7,14 @@ import {
   fetchProxiedImageBuffer,
 } from './api/_lib/newsExtractor.ts';
 import {
-  activateLicenseKey,
   getDatabase,
-  getDeviceTrialStatus,
   revokeLicenseKey,
-  verifyDownloadPermission,
 } from './api/_lib/subscriptionStore.ts';
+import {
+  processLicenseActivation,
+  processSubscriptionStatus,
+  processVerifyDownload,
+} from './api/_lib/subscriptionHttp.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,24 +39,22 @@ async function startServer() {
 
   app.post('/api/subscription/status', (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    const deviceId = typeof req.body?.deviceId === 'string' ? req.body.deviceId : '';
-    const status = getDeviceTrialStatus(deviceId);
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const status = processSubscriptionStatus(req, res, body);
     res.json(status);
   });
 
   app.post('/api/subscription/activate', (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    const deviceId = typeof req.body?.deviceId === 'string' ? req.body.deviceId : '';
-    const key = typeof req.body?.key === 'string' ? req.body.key : '';
-    const result = activateLicenseKey(deviceId, key);
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const result = processLicenseActivation(req, res, body);
     res.json(result);
   });
 
   app.post('/api/subscription/verify-download', (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    const deviceId = typeof req.body?.deviceId === 'string' ? req.body.deviceId : '';
-    const newsUrl = typeof req.body?.newsUrl === 'string' ? req.body.newsUrl : '';
-    const result = verifyDownloadPermission(deviceId, newsUrl);
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const result = processVerifyDownload(req, res, body);
     res.json(result);
   });
 

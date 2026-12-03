@@ -76,7 +76,9 @@ export const HomePage: React.FC = () => {
   const [heroMode, setHeroMode] = useState<'video' | 'slides'>('video');
   const [isVideoMuted, setIsVideoMuted] = useState(false);
   const userManuallyMutedRef = useRef(false);
+  const isVideoInViewRef = useRef(true);
   const demoVideoRef = useRef<HTMLVideoElement | null>(null);
+  const heroVideoContainerRef = useRef<HTMLDivElement | null>(null);
 
   const toggleDemoVideoMute = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -147,11 +149,12 @@ export const HomePage: React.FC = () => {
     return picked.slice(0, 10);
   }, []);
 
-  // Autoplay hero video immediately on entry with sound ON; if browser policy blocks unmuted autoplay,
-  // start muted immediately and unmute automatically on the user's first interaction.
+  // Autoplay hero video immediately on entry with sound ON, pause when scrolled out of view,
+  // and resume from exact timestamp when scrolled back into view.
   useEffect(() => {
     if (heroMode !== 'video') return;
     const videoEl = demoVideoRef.current;
+    const containerEl = heroVideoContainerRef.current;
     if (!videoEl) return;
 
     let cancelled = false;
@@ -166,7 +169,7 @@ export const HomePage: React.FC = () => {
       if (!userManuallyMutedRef.current && demoVideoRef.current) {
         demoVideoRef.current.muted = false;
         setIsVideoMuted(false);
-        if (demoVideoRef.current.paused) {
+        if (isVideoInViewRef.current && demoVideoRef.current.paused) {
           demoVideoRef.current.play().catch(() => {});
         }
       }
@@ -188,12 +191,13 @@ export const HomePage: React.FC = () => {
     };
 
     const startPlayback = async () => {
+      if (!isVideoInViewRef.current || document.hidden) return;
       videoEl.muted = userManuallyMutedRef.current;
       setIsVideoMuted(userManuallyMutedRef.current);
       try {
         await videoEl.play();
       } catch {
-        if (cancelled) return;
+        if (cancelled || !isVideoInViewRef.current) return;
         if (!userManuallyMutedRef.current) {
           videoEl.muted = true;
           setIsVideoMuted(true);
@@ -209,9 +213,43 @@ export const HomePage: React.FC = () => {
 
     startPlayback();
 
+    const observer =
+      typeof IntersectionObserver !== 'undefined' && containerEl
+        ? new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0];
+              if (!entry) return;
+              const inView = entry.isIntersecting;
+              isVideoInViewRef.current = inView;
+              if (inView) {
+                startPlayback();
+              } else {
+                videoEl.pause();
+              }
+            },
+            { threshold: 0.25 }
+          )
+        : null;
+
+    if (observer && containerEl) {
+      observer.observe(containerEl);
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        videoEl.pause();
+      } else if (isVideoInViewRef.current) {
+        startPlayback();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     return () => {
       cancelled = true;
       cleanupGesture();
+      if (observer) observer.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [heroMode]);
 
@@ -368,7 +406,10 @@ export const HomePage: React.FC = () => {
               <div className="relative z-10 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white p-2.5 shadow-xl dark:border-[#1F2937] dark:bg-[#111827]">
                 {heroMode === 'video' ? (
                   <>
-                    <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-white dark:bg-[#0B0F19]">
+                    <div
+                      ref={heroVideoContainerRef}
+                      className="relative aspect-square w-full overflow-hidden rounded-lg bg-white dark:bg-[#0B0F19]"
+                    >
                       <video
                         ref={demoVideoRef}
                         src="/assets/aistudio/mxb-photocard-homepage-1x1-v3_1f7fcf6c.mp4"

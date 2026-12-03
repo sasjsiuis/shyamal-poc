@@ -335,9 +335,31 @@ export function getDeviceTrialStatus(deviceId: string): {
   };
 }
 
-export function verifyDownloadPermission(deviceId: string): {
+const FREE_PARTNER_HOSTS = ['bangla-times.com', 'shyamalsylhet.net'] as const;
+
+export function isFreePartnerPortalUrl(rawUrl: unknown): boolean {
+  const input = String(rawUrl || '').trim();
+  if (!input || input.length > 2048) return false;
+  const candidate = /^https?:\/\//i.test(input) ? input : `https://${input}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const hostname = parsed.hostname.toLowerCase().replace(/\.+$/, '');
+    return FREE_PARTNER_HOSTS.some(
+      (allowed) => hostname === allowed || hostname.endsWith(`.${allowed}`)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function verifyDownloadPermission(
+  deviceId: string,
+  rawNewsUrl?: string
+): {
   allowed: boolean;
   isTrial: boolean;
+  isPartnerFree: boolean;
   trialCount: number;
   trialLimit: number;
   remainingTrials: number;
@@ -349,6 +371,7 @@ export function verifyDownloadPermission(deviceId: string): {
     return {
       allowed: false,
       isTrial: false,
+      isPartnerFree: false,
       trialCount: MAX_FREE_TRIALS,
       trialLimit: MAX_FREE_TRIALS,
       remainingTrials: 0,
@@ -364,6 +387,7 @@ export function verifyDownloadPermission(deviceId: string): {
     return {
       allowed: true,
       isTrial: false,
+      isPartnerFree: false,
       trialCount: sub.trialCount ?? MAX_FREE_TRIALS,
       trialLimit: MAX_FREE_TRIALS,
       remainingTrials: 0,
@@ -372,7 +396,23 @@ export function verifyDownloadPermission(deviceId: string): {
     };
   }
 
-  let devRecord = db.devices[safeDeviceId];
+  const devRecordExisting = db.devices[safeDeviceId];
+  const existingTrials = Math.min(MAX_FREE_TRIALS, devRecordExisting?.trialCount ?? 0);
+
+  if (isFreePartnerPortalUrl(rawNewsUrl)) {
+    return {
+      allowed: true,
+      isTrial: false,
+      isPartnerFree: true,
+      trialCount: existingTrials,
+      trialLimit: MAX_FREE_TRIALS,
+      remainingTrials: Math.max(0, MAX_FREE_TRIALS - existingTrials),
+      subscription: null,
+      message: 'ফ্রি পার্টনার পোর্টাল — আনলিমিটেড ফ্রি ডাউনলোড',
+    };
+  }
+
+  let devRecord = devRecordExisting;
   if (!devRecord) {
     devRecord = {
       deviceId: safeDeviceId,
@@ -395,6 +435,7 @@ export function verifyDownloadPermission(deviceId: string): {
     return {
       allowed: true,
       isTrial: true,
+      isPartnerFree: false,
       trialCount: devRecord.trialCount,
       trialLimit: MAX_FREE_TRIALS,
       remainingTrials: remaining,
@@ -406,11 +447,13 @@ export function verifyDownloadPermission(deviceId: string): {
   return {
     allowed: false,
     isTrial: false,
+    isPartnerFree: false,
     trialCount: currentTrials,
     trialLimit: MAX_FREE_TRIALS,
     remainingTrials: 0,
     subscription: null,
-    message: 'আপনার ২ বার ট্রায়াল ফ্রি শেষ হয়েছে। পরবর্তী কার্ড ডাউনলোড করতে সাবস্ক্রিপশন কিনুন।',
+    message:
+      'আপনার ২ বার ট্রায়াল ফ্রি শেষ হয়েছে। bangla-times.com ও shyamalsylhet.net ছাড়া অন্য পোর্টালের কার্ড ডাউনলোড করতে সাবস্ক্রিপশন আপগ্রেড করুন।',
   };
 }
 

@@ -22,6 +22,7 @@ import { RangeSlider } from '../components/RangeSlider';
 import { SubscriptionModal } from '../components/SubscriptionModal';
 import { useToast } from '../components/Toast';
 import { getOrCreateDeviceId } from '../utils/deviceStorage';
+import { getFreePartnerPortalLabel } from '../utils/partnerPortals';
 import { EditorRightPanel, type ParsedWord } from '../components/editor/EditorRightPanel';
 import { EDITOR_TABS, EditorSidebar, type EditorTabId } from '../components/editor/EditorSidebar';
 import { EditorTopBar, type AutoSaveStatus } from '../components/editor/EditorTopBar';
@@ -2792,7 +2793,7 @@ export const EditorPage: React.FC = () => {
       const resp = await fetch('/api/subscription/verify-download', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId }),
+        body: JSON.stringify({ deviceId, newsUrl }),
       });
       const data = await resp.json();
       if (typeof data.trialCount === 'number' || typeof data.remainingTrials === 'number') {
@@ -2805,7 +2806,12 @@ export const EditorPage: React.FC = () => {
       }
       if (data.allowed) {
         let trialToast: string | undefined;
-        if (data.isTrial) {
+        if (data.isPartnerFree) {
+          const portalLabel = getFreePartnerPortalLabel(newsUrl);
+          trialToast = portalLabel
+            ? `ডাউনলোড হয়েছে ✓ · ফ্রি পোর্টাল (${portalLabel})`
+            : 'ডাউনলোড হয়েছে ✓ · ফ্রি পার্টনার পোর্টাল';
+        } else if (data.isTrial) {
           const usedBn = toBengaliDigits(data.trialCount ?? 1);
           const limitBn = toBengaliDigits(data.trialLimit ?? 2);
           const rem = Number(data.remainingTrials ?? 0);
@@ -2981,6 +2987,7 @@ export const EditorPage: React.FC = () => {
     onDownload: () => requestDownloadCard(false),
     downloadDone,
     trialStatus,
+    freePartnerPortalLabel: getFreePartnerPortalLabel(newsUrl),
     onOpenSubscriptionModal: () => {
       setSubscriptionModalMessage(null);
       setShowSubscriptionModal(true);
@@ -4210,6 +4217,7 @@ export const EditorPage: React.FC = () => {
               onExportAndSave={() => requestDownloadCard(true)}
               downloadDone={downloadDone}
               trialStatus={trialStatus}
+              freePartnerPortalLabel={getFreePartnerPortalLabel(newsUrl)}
               onOpenSubscriptionModal={() => {
                 setSubscriptionModalMessage(null);
                 setShowSubscriptionModal(true);

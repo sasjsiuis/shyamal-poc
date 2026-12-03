@@ -53,7 +53,8 @@ async function startServer() {
   app.post('/api/subscription/verify-download', (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     const deviceId = typeof req.body?.deviceId === 'string' ? req.body.deviceId : '';
-    const result = verifyDownloadPermission(deviceId);
+    const newsUrl = typeof req.body?.newsUrl === 'string' ? req.body.newsUrl : '';
+    const result = verifyDownloadPermission(deviceId, newsUrl);
     res.json(result);
   });
 

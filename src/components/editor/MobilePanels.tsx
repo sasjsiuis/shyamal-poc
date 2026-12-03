@@ -159,6 +159,7 @@ export interface MobilePanelsProps {
     trialLimit: number;
     remainingTrials: number;
   } | null;
+  freePartnerPortalLabel?: string | null;
   onOpenSubscriptionModal?: () => void;
 }
 
@@ -1535,6 +1536,12 @@ export const MobilePanels: React.FC<MobilePanelsProps> = (props) => {
         (props.trialStatus.active ? (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2.5 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
             <span className="font-semibold">প্রিমিয়াম সাবস্ক্রিপশন সক্রিয় রয়েছে ✓</span>
+          </div>
+        ) : props.freePartnerPortalLabel ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2.5 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+            <span className="font-semibold">
+              ফ্রি পোর্টাল: {props.freePartnerPortalLabel} — আনলিমিটেড ফ্রি ডাউনলোড ✓
+            </span>
           </div>
         ) : (
           <div className="rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">

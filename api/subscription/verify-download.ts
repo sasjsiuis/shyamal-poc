@@ -19,7 +19,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   try {
     const body = await readJsonBody(req);
     const deviceId = typeof body.deviceId === 'string' ? body.deviceId : '';
-    const result = verifyDownloadPermission(deviceId);
+    const newsUrl = typeof body.newsUrl === 'string' ? body.newsUrl : '';
+    const result = verifyDownloadPermission(deviceId, newsUrl);
     sendJson(res, 200, result);
   } catch {
     sendJson(res, 400, { allowed: false, message: 'Invalid request body' });

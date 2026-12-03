@@ -169,6 +169,7 @@ interface EditorRightPanelProps {
     trialLimit: number;
     remainingTrials: number;
   } | null;
+  freePartnerPortalLabel?: string | null;
   onOpenSubscriptionModal?: () => void;
   // Layers Controls
   resolvedLayerOrder: string[];
@@ -1749,6 +1750,12 @@ export const EditorRightPanel: React.FC<EditorRightPanelProps> = (props) => {
             (props.trialStatus.active ? (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 p-3 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
                 <p className="font-semibold">প্রিমিয়াম সাবস্ক্রিপশন সক্রিয় রয়েছে ✓</p>
+              </div>
+            ) : props.freePartnerPortalLabel ? (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 p-3 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+                <p className="font-semibold">
+                  ফ্রি পোর্টাল: {props.freePartnerPortalLabel} — আনলিমিটেড ফ্রি ডাউনলোড ✓
+                </p>
               </div>
             ) : (
               <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">

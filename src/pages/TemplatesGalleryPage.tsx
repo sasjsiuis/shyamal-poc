@@ -23,7 +23,7 @@ import {
   STYLE_TYPE_META,
   getTemplateAspectLabel,
 } from '../data/templateMetadata';
-import { ALL_TEMPLATES, TEMPLATE_CATEGORIES } from '../data/templates';
+import { ALL_TEMPLATES, TEMPLATE_CATEGORIES, templateMatchesCategory } from '../data/templates';
 import type { TemplateCategory, TemplateConfig, TemplateOverride } from '../types/card';
 import { createNewProject, toBengaliDigits } from '../utils/projectStorage';
 import { isThumbnailStyleType } from '../utils/thumbnailRenderer';
@@ -99,6 +99,7 @@ export const TemplatesGalleryPage: React.FC = () => {
     const seen = new Set<Exclude<TemplateCategory, 'সব'>>();
     for (const tpl of ALL_TEMPLATES) {
       seen.add(tpl.category);
+      tpl.extraCategories?.forEach((c) => seen.add(c));
     }
     return TEMPLATE_CATEGORIES.filter((cat) => cat === 'সব' || seen.has(cat));
   }, []);
@@ -133,7 +134,13 @@ export const TemplatesGalleryPage: React.FC = () => {
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { সব: resolvedTemplates.length };
     for (const tpl of resolvedTemplates) {
-      counts[tpl.category] = (counts[tpl.category] || 0) + 1;
+      const cats = new Set<Exclude<TemplateCategory, 'সব'>>([
+        tpl.category,
+        ...(tpl.extraCategories || []),
+      ]);
+      cats.forEach((cat) => {
+        counts[cat] = (counts[cat] || 0) + 1;
+      });
     }
     return counts;
   }, [resolvedTemplates]);
@@ -141,14 +148,22 @@ export const TemplatesGalleryPage: React.FC = () => {
   const filteredTemplates = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = resolvedTemplates.filter((t) => {
-      const catMatch = activeCategory === 'সব' || t.category === activeCategory;
+      const catMatch = templateMatchesCategory(t, activeCategory);
       const catDisplay = getCategoryDisplayName(t.category).toLowerCase();
+      const extraCatMatch = Boolean(
+        t.extraCategories?.some(
+          (ec) =>
+            ec.toLowerCase().includes(q) ||
+            getCategoryDisplayName(ec).toLowerCase().includes(q)
+        )
+      );
       const styleLabel = STYLE_TYPE_META[t.styleType]?.label.toLowerCase() || '';
       const queryMatch =
         !q ||
         t.name.toLowerCase().includes(q) ||
         t.category.toLowerCase().includes(q) ||
         catDisplay.includes(q) ||
+        extraCatMatch ||
         styleLabel.includes(q) ||
         (t.kickerText && t.kickerText.toLowerCase().includes(q));
       return catMatch && queryMatch;

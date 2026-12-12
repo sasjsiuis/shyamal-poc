@@ -32,10 +32,12 @@ import type {
 } from '../../types/card';
 import { toBengaliDigits } from '../../utils/projectStorage';
 import { isQuoteStyleType } from '../../utils/quoteCardRenderer';
+import { isThumbnailStyleType } from '../../utils/thumbnailRenderer';
 import { EditableNumberBadge } from '../EditableNumberBadge';
 import { RangeSlider } from '../RangeSlider';
 import { TemplateGallery } from '../TemplateGallery';
 import type { EditorTabId } from './EditorSidebar';
+import { InlinePhotoCropper } from './InlinePhotoCropper';
 import { LayersPanel } from './LayersPanel';
 import { QuoteCustomizerSection } from './QuoteCustomizerSection';
 
@@ -126,9 +128,12 @@ interface EditorRightPanelProps {
   onResetColors: () => void;
   onResetStyleAll: () => void;
   // Photo Controls
+  photoImg?: HTMLImageElement | null;
+  secondaryPhotoImg?: HTMLImageElement | null;
   onTriggerPhotoUpload: () => void;
   photoDeleted?: boolean;
   onDeletePhoto?: () => void;
+  onApplyCroppedPhoto?: (dataUrl: string) => void;
   photoZoom: number;
   onChangePhotoZoom: (v: number) => void;
   photoPanX: number;
@@ -141,6 +146,7 @@ interface EditorRightPanelProps {
   onResetQuoteSettings: () => void;
   onTriggerSecondaryPhotoUpload: () => void;
   onDeleteSecondaryPhoto: () => void;
+  onApplyCroppedSecondaryPhoto?: (dataUrl: string) => void;
   onTriggerCustomFrameUpload: () => void;
   onResetToDefaultGreenTemplate: () => void;
   extractError: string | null;
@@ -1366,6 +1372,15 @@ export const EditorRightPanel: React.FC<EditorRightPanelProps> = (props) => {
             />
           </div>
 
+          {!props.photoDeleted && props.onApplyCroppedPhoto && (
+            <InlinePhotoCropper
+              photoImg={props.photoImg ?? null}
+              defaultAspect={isThumbnailStyleType(props.effectiveTemplate.styleType) ? '16:9' : 'free'}
+              buttonLabel="ছবি ক্রপ করুন"
+              onApplyCrop={props.onApplyCroppedPhoto}
+            />
+          )}
+
           <button
             type="button"
             onClick={props.onResetPhoto}
@@ -1404,6 +1419,14 @@ export const EditorRightPanel: React.FC<EditorRightPanelProps> = (props) => {
                       : '২য় ছবি আপলোড করুন'}
                   </span>
                 </button>
+                {props.secondaryPhotoImg && props.onApplyCroppedSecondaryPhoto && (
+                  <InlinePhotoCropper
+                    photoImg={props.secondaryPhotoImg}
+                    defaultAspect="free"
+                    buttonLabel="২য় ছবি ক্রপ করুন"
+                    onApplyCrop={props.onApplyCroppedSecondaryPhoto}
+                  />
+                )}
               </div>
             )}
 
@@ -1581,17 +1604,25 @@ export const EditorRightPanel: React.FC<EditorRightPanelProps> = (props) => {
               <div>
                 <SliderHeader
                   label="লোগোর সাইজ"
-                  value={props.logoSettings.scale}
+                  value={Math.round(
+                    props.logoSettings.scale > 0 && props.logoSettings.scale <= 3
+                      ? props.logoSettings.scale * 100
+                      : props.logoSettings.scale
+                  )}
                   min={25}
-                  max={200}
+                  max={250}
                   suffix="%"
                   onChange={(scale) => props.onChangeLogoSettings((p) => ({ ...p, scale }))}
                   onReset={() => props.onChangeLogoSettings((p) => ({ ...p, scale: 100 }))}
                 />
                 <RangeSlider
                   min={25}
-                  max={200}
-                  value={props.logoSettings.scale}
+                  max={250}
+                  value={Math.round(
+                    props.logoSettings.scale > 0 && props.logoSettings.scale <= 3
+                      ? props.logoSettings.scale * 100
+                      : props.logoSettings.scale
+                  )}
                   onChange={(scale) => props.onChangeLogoSettings((p) => ({ ...p, scale }))}
                   ariaLabel="লোগোর আকার"
                 />

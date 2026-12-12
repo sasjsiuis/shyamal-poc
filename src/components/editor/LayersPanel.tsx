@@ -1047,17 +1047,25 @@ export const LayersPanel: React.FC<LayersPanelProps> = (props) => {
             <div>
               <MiniSliderHeader
                 label="লোগোর সাইজ"
-                value={props.logoSettings.scale}
+                value={Math.round(
+                  props.logoSettings.scale > 0 && props.logoSettings.scale <= 3
+                    ? props.logoSettings.scale * 100
+                    : props.logoSettings.scale
+                )}
                 min={25}
-                max={200}
+                max={250}
                 suffix="%"
                 onChange={(scale) => props.onChangeLogoSettings((p) => ({ ...p, scale }))}
                 onReset={() => props.onChangeLogoSettings((p) => ({ ...p, scale: 100 }))}
               />
               <RangeSlider
                 min={25}
-                max={200}
-                value={props.logoSettings.scale}
+                max={250}
+                value={Math.round(
+                  props.logoSettings.scale > 0 && props.logoSettings.scale <= 3
+                    ? props.logoSettings.scale * 100
+                    : props.logoSettings.scale
+                )}
                 onChange={(scale) => props.onChangeLogoSettings((p) => ({ ...p, scale }))}
                 ariaLabel="লোগোর সাইজ"
               />

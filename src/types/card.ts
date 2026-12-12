@@ -163,6 +163,7 @@ export type ProceduralStyleType =
 
 export type TemplateCategory =
   | 'সব'
+  | 'সিলেট'
   | 'জাতীয়'
   | 'থাম্বনেইল'
   | 'পিএসডি ডিফল্ট'
@@ -198,6 +199,7 @@ export interface TemplateConfig {
   id: string;
   name: string;
   category: Exclude<TemplateCategory, 'সব'>;
+  extraCategories?: Array<Exclude<TemplateCategory, 'সব'>>;
   styleType: ProceduralStyleType;
   canvasWidth: number;
   canvasHeight: number;

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Search, Check, Pencil, RotateCcw } from 'lucide-react';
-import { ALL_TEMPLATES, TEMPLATE_CATEGORIES } from '../data/templates';
+import { ALL_TEMPLATES, TEMPLATE_CATEGORIES, templateMatchesCategory } from '../data/templates';
 import type { TemplateCategory, TemplateConfig, TemplateOverride } from '../types/card';
 
 interface TemplateGalleryProps {
@@ -50,13 +50,21 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   const filteredTemplates = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return resolvedTemplates.filter((t) => {
-      const catMatch = activeCategory === 'সব' || t.category === activeCategory;
+      const catMatch = templateMatchesCategory(t, activeCategory);
       const catDisplay = getCategoryDisplayName(t.category).toLowerCase();
+      const extraCatMatch = Boolean(
+        t.extraCategories?.some(
+          (ec) =>
+            ec.toLowerCase().includes(q) ||
+            getCategoryDisplayName(ec).toLowerCase().includes(q)
+        )
+      );
       const queryMatch =
         !q ||
         t.name.toLowerCase().includes(q) ||
         t.category.toLowerCase().includes(q) ||
         catDisplay.includes(q) ||
+        extraCatMatch ||
         (t.kickerText && t.kickerText.toLowerCase().includes(q));
       return catMatch && queryMatch;
     });
@@ -98,7 +106,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           const count =
             cat === 'সব'
               ? resolvedTemplates.length
-              : resolvedTemplates.filter((t) => t.category === cat).length;
+              : resolvedTemplates.filter((t) => templateMatchesCategory(t, cat)).length;
 
           return (
             <button

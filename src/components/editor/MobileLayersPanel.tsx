@@ -992,18 +992,26 @@ export const MobileLayersPanel: React.FC<MobileLayersPanelProps> = (props) => {
             <div>
               <MobileSliderHeader
                 label="লোগোর সাইজ"
-                value={Math.round(props.logoSettings.scale * 100)}
-                min={50}
-                max={200}
+                value={Math.round(
+                  props.logoSettings.scale > 0 && props.logoSettings.scale <= 3
+                    ? props.logoSettings.scale * 100
+                    : props.logoSettings.scale
+                )}
+                min={25}
+                max={250}
                 suffix="%"
-                onChange={(val) => props.onChangeLogoSettings((p) => ({ ...p, scale: val / 100 }))}
-                onReset={() => props.onChangeLogoSettings((p) => ({ ...p, scale: 1 }))}
+                onChange={(scale) => props.onChangeLogoSettings((p) => ({ ...p, scale }))}
+                onReset={() => props.onChangeLogoSettings((p) => ({ ...p, scale: 100 }))}
               />
               <RangeSlider
-                min={50}
-                max={200}
-                value={Math.round(props.logoSettings.scale * 100)}
-                onChange={(val) => props.onChangeLogoSettings((p) => ({ ...p, scale: val / 100 }))}
+                min={25}
+                max={250}
+                value={Math.round(
+                  props.logoSettings.scale > 0 && props.logoSettings.scale <= 3
+                    ? props.logoSettings.scale * 100
+                    : props.logoSettings.scale
+                )}
+                onChange={(scale) => props.onChangeLogoSettings((p) => ({ ...p, scale }))}
                 ariaLabel="লোগোর সাইজ"
               />
             </div>

@@ -35,6 +35,7 @@ export const BUILTIN_FONTS: FontOption[] = [
 
 export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
   'সব',
+  'সিলেট',
   'জাতীয়',
   'থাম্বনেইল',
   'মতামত ও উক্তি',
@@ -60,11 +61,21 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
   'ভিডিও',
 ];
 
+export function templateMatchesCategory(
+  tpl: Pick<TemplateConfig, 'category' | 'extraCategories'>,
+  cat: TemplateCategory
+): boolean {
+  if (cat === 'সব') return true;
+  if (tpl.category === cat) return true;
+  return Boolean(tpl.extraCategories?.includes(cat));
+}
+
 // 1. Official PSD Templates
 export const PSD_GREEN_TEMPLATE: TemplateConfig = {
   id: 'psd-green',
   name: 'সবুজ টেমপ্লেট',
   category: 'পিএসডি ডিফল্ট',
+  extraCategories: ['সিলেট'],
   styleType: 'psd-overlay',
   canvasWidth: 2000,
   canvasHeight: 2000,
@@ -97,6 +108,7 @@ export const PSD_MAROON_TEMPLATE: TemplateConfig = {
   id: 'psd-maroon',
   name: 'মেরুন টেমপ্লেট',
   category: 'পিএসডি ডিফল্ট',
+  extraCategories: ['সিলেট'],
   styleType: 'psd-overlay',
   canvasWidth: 1080,
   canvasHeight: 1080,
@@ -2594,7 +2606,7 @@ export const SYLHET_PORTAL_TEMPLATES: TemplateConfig[] = [
   {
     id: 'portal-sylhetvoice-blue',
     name: 'সিলেট ভয়েস ব্লু কার্ড',
-    category: 'সারা বাংলা',
+    category: 'সিলেট',
     styleType: 'portal-sylhetvoice-blue',
     canvasWidth: 1200,
     canvasHeight: 1200,
@@ -2627,7 +2639,7 @@ export const SYLHET_PORTAL_TEMPLATES: TemplateConfig[] = [
   {
     id: 'portal-protidiner-cream',
     name: 'প্রতিদিনের সিলেট ক্রিম কার্ড',
-    category: 'খবর',
+    category: 'সিলেট',
     styleType: 'portal-protidiner-cream',
     canvasWidth: 1200,
     canvasHeight: 1200,
@@ -2659,7 +2671,7 @@ export const SYLHET_PORTAL_TEMPLATES: TemplateConfig[] = [
   {
     id: 'portal-sylhetvoice-dark',
     name: 'সিলেট ভয়েস ডার্ক ফুল-ব্লিড',
-    category: 'সারা বাংলা',
+    category: 'সিলেট',
     styleType: 'portal-sylhetvoice-dark',
     canvasWidth: 1200,
     canvasHeight: 1200,
@@ -2693,7 +2705,7 @@ export const SYLHET_PORTAL_TEMPLATES: TemplateConfig[] = [
   {
     id: 'portal-protidiner-black',
     name: 'প্রতিদিনের সিলেট ব্ল্যাক কার্ড',
-    category: 'খবর',
+    category: 'সিলেট',
     styleType: 'portal-protidiner-black',
     canvasWidth: 1200,
     canvasHeight: 1400,
@@ -2725,7 +2737,7 @@ export const SYLHET_PORTAL_TEMPLATES: TemplateConfig[] = [
   {
     id: 'portal-protidiner-split',
     name: 'প্রতিদিনের সিলেট সিলভার-ব্ল্যাক',
-    category: 'সারা বাংলা',
+    category: 'সিলেট',
     styleType: 'portal-protidiner-split',
     canvasWidth: 1200,
     canvasHeight: 1200,
@@ -2757,7 +2769,7 @@ export const SYLHET_PORTAL_TEMPLATES: TemplateConfig[] = [
   {
     id: 'portal-emjanews',
     name: 'ইমজা নিউজ ক্রিমসন কার্ড',
-    category: 'জাতীয়',
+    category: 'সিলেট',
     styleType: 'portal-emjanews',
     canvasWidth: 1200,
     canvasHeight: 1240,
@@ -2790,7 +2802,7 @@ export const SYLHET_PORTAL_TEMPLATES: TemplateConfig[] = [
   {
     id: 'portal-sylhetview',
     name: 'সিলেটভিউ২৪ রেড কার্ড',
-    category: 'খবর',
+    category: 'সিলেট',
     styleType: 'portal-sylhetview',
     canvasWidth: 1200,
     canvasHeight: 1340,
@@ -2823,7 +2835,7 @@ export const SYLHET_PORTAL_TEMPLATES: TemplateConfig[] = [
   {
     id: 'portal-sylhettoday',
     name: 'সিলেটটুডে২৪ ব্ল্যাক স্পটলাইট',
-    category: 'ব্রেকিং নিউজ',
+    category: 'সিলেট',
     styleType: 'portal-sylhettoday',
     canvasWidth: 1200,
     canvasHeight: 1200,

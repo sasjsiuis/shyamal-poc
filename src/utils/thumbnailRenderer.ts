@@ -80,14 +80,23 @@ function drawCoverPhoto(
   const imgW = img.naturalWidth;
   const imgH = img.naturalHeight;
   const coverScale = Math.max(box.width / imgW, box.height / imgH);
-  const effectiveScale = coverScale * Math.max(0.5, zoom) * extraZoomMul;
+  const clampedPanX = Math.max(-100, Math.min(100, Number.isFinite(panX) ? panX : 0));
+  const clampedPanY = Math.max(-100, Math.min(100, Number.isFinite(panY) ? panY : 0));
+  const panActiveBoost =
+    zoom <= 1.02 && (Math.abs(clampedPanX) > 1 || Math.abs(clampedPanY) > 1) ? 1.12 : 1.0;
+  const effectiveScale = coverScale * Math.max(0.5, zoom) * extraZoomMul * panActiveBoost;
   const drawW = imgW * effectiveScale;
   const drawH = imgH * effectiveScale;
 
+  const maxShiftX = Math.max(0, (drawW - box.width) / 2);
+  const maxShiftY = Math.max(0, (drawH - box.height) / 2);
+  const offsetX = (clampedPanX / 100) * maxShiftX;
+  const offsetY = (clampedPanY / 100) * maxShiftY;
+
   const baseDx = box.x + (box.width - drawW) / 2;
   const baseDy = box.y + (box.height - drawH) / 2;
-  const dx = baseDx + panX * box.width + extraFocusOffsetX * box.width;
-  const dy = baseDy + panY * box.height;
+  const dx = baseDx + offsetX + extraFocusOffsetX * box.width;
+  const dy = baseDy + offsetY;
 
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = isExport ? 'high' : 'medium';
@@ -1227,7 +1236,9 @@ export function drawThumbnailDefaultLogo(
   logoSettings: LogoSettings,
   accentColor?: string
 ): RectBox {
-  const userScale = Math.max(0.25, Math.min(2.0, (logoSettings.scale || 100) / 100));
+  const rawLogoScale = logoSettings.scale || 100;
+  const normalizedLogoScale = rawLogoScale > 0 && rawLogoScale <= 3 ? rawLogoScale * 100 : rawLogoScale;
+  const userScale = Math.max(0.25, Math.min(2.5, normalizedLogoScale / 100));
   const shape: LogoShape = logoSettings.shape ?? 'original';
 
   let drawW = slot.maxWidth * userScale;

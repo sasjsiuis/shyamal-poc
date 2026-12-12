@@ -136,13 +136,18 @@ export const EditorPage: React.FC = () => {
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
-  const [mobileViewportSize, setMobileViewportSize] = useState<{ width: number; height: number }>(() =>
+  const [mobileViewportSize, setMobileViewportSize] = useState<{
+    width: number;
+    height: number;
+    offsetTop: number;
+  }>(() =>
     typeof window !== 'undefined'
       ? {
           width: window.visualViewport?.width ?? window.innerWidth,
           height: window.visualViewport?.height ?? window.innerHeight,
+          offsetTop: Math.max(0, Math.round(window.visualViewport?.offsetTop ?? 0)),
         }
-      : { width: 390, height: 844 }
+      : { width: 390, height: 844, offsetTop: 0 }
   );
   const [isMobileSheetInputFocused, setIsMobileSheetInputFocused] = useState<boolean>(false);
   const initialMobileHeightRef = useRef<number>(
@@ -795,6 +800,46 @@ export const EditorPage: React.FC = () => {
     };
   }, [selectedTemplate]);
 
+  // Lock outer document scroll & overscroll while inside Editor so mobile dragging never pushes the editor upward
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevHtmlHeight = html.style.height;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+    const prevBodyHeight = body.style.height;
+    const prevBodyMinHeight = body.style.minHeight;
+
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    html.style.height = '100%';
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    body.style.height = '100%';
+    body.style.minHeight = '0';
+    window.scrollTo(0, 0);
+
+    const preventPageScroll = () => {
+      if (window.scrollY !== 0 || window.scrollX !== 0) {
+        window.scrollTo(0, 0);
+      }
+    };
+    window.addEventListener('scroll', preventPageScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', preventPageScroll);
+      html.style.overflow = prevHtmlOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      html.style.height = prevHtmlHeight;
+      body.style.overflow = prevBodyOverflow;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+      body.style.height = prevBodyHeight;
+      body.style.minHeight = prevBodyMinHeight;
+    };
+  }, []);
+
   // Track mobile viewport dimensions, visualViewport keyboard resize, and stage box via ResizeObserver
   useEffect(() => {
     const syncViewport = () => {
@@ -803,10 +848,14 @@ export const EditorPage: React.FC = () => {
       const vv = window.visualViewport;
       const w = Math.round(vv?.width ?? window.innerWidth);
       const h = Math.round(vv?.height ?? window.innerHeight);
+      const offsetTop = Math.max(0, Math.round(vv?.offsetTop ?? 0));
       if (mobile && h > initialMobileHeightRef.current) {
         initialMobileHeightRef.current = h;
       }
-      setMobileViewportSize({ width: w, height: h });
+      setMobileViewportSize({ width: w, height: h, offsetTop });
+      if (mobile && window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
     };
 
     syncViewport();
@@ -2150,6 +2199,31 @@ export const EditorPage: React.FC = () => {
     showToast('মূল ছবি মুছে ফেলা হয়েছে ✓', 'success');
   };
 
+  const handleApplyCroppedPhoto = useCallback(
+    (croppedDataUrl: string) => {
+      commitHistoryNow();
+      setPhotoZoom(1);
+      setPhotoPanX(0);
+      setPhotoPanY(0);
+      setPhotoDeleted(false);
+      setPhotoSrc(croppedDataUrl);
+      showToast('ছবি ক্রপ করা হয়েছে ✓', 'success');
+    },
+    [commitHistoryNow, showToast]
+  );
+
+  const handleApplyCroppedSecondaryPhoto = useCallback(
+    (croppedDataUrl: string) => {
+      commitHistoryNow();
+      setQuoteSettings((prev) => ({
+        ...prev,
+        secondaryPhotoSrc: croppedDataUrl,
+      }));
+      showToast('২য় ছবি ক্রপ করা হয়েছে ✓', 'success');
+    },
+    [commitHistoryNow, showToast]
+  );
+
   // Add Extra Image Layer (used by Drag & Drop, Paste Ctrl+V, and Layers Tab "+ ছবি লেয়ার")
   const addExtraImageFromBlob = useCallback(
     (blob: Blob, nameHint?: string, dropPoint?: { x: number; y: number }) => {
@@ -2642,6 +2716,7 @@ export const EditorPage: React.FC = () => {
     if (Math.abs(clientX - st.startClientX) > 3 || Math.abs(clientY - st.startClientY) > 3) {
       st.moved = true;
     }
+    if (!st.moved) return;
 
     if (st.mode === 'text') {
       let nextX = Math.max(-0.45, Math.min(0.45, st.initialTextX + dxNorm));
@@ -2958,9 +3033,12 @@ export const EditorPage: React.FC = () => {
       setTextColor(selectedTemplate.defaultTextColor);
       setHighlightColor(selectedTemplate.defaultHighlightColor);
     },
+    photoImg,
+    secondaryPhotoImg,
     onTriggerPhotoUpload: () => photoInputRef.current?.click(),
     photoDeleted,
     onDeletePhoto: handleDeletePhoto,
+    onApplyCroppedPhoto: handleApplyCroppedPhoto,
     photoZoom,
     onChangePhotoZoom: setPhotoZoom,
     photoPanX,
@@ -2984,6 +3062,7 @@ export const EditorPage: React.FC = () => {
       commitHistoryNow();
       setQuoteSettings((prev) => ({ ...prev, secondaryPhotoSrc: '' }));
     },
+    onApplyCroppedSecondaryPhoto: handleApplyCroppedSecondaryPhoto,
     onTriggerCustomFrameUpload: () => customFrameInputRef.current?.click(),
     onResetToDefaultGreenTemplate: () => {
       setSelectedTemplate(PSD_GREEN_TEMPLATE);
@@ -3118,8 +3197,12 @@ export const EditorPage: React.FC = () => {
 
   return (
     <div
-      style={isMobileViewport ? { height: `${mobileViewportSize.height}px` } : undefined}
-      className="bg-[#F7F8FA] text-[#0F172A] max-md:grid max-md:w-full max-md:max-w-full max-md:grid-cols-[minmax(0,1fr)] max-md:grid-rows-[auto_minmax(120px,1fr)_auto_auto] max-md:overflow-hidden md:flex md:h-screen md:flex-col md:overflow-hidden dark:bg-[#0B0F19] dark:text-slate-100"
+      style={
+        isMobileViewport
+          ? { top: `${mobileViewportSize.offsetTop}px`, height: `${mobileViewportSize.height}px` }
+          : undefined
+      }
+      className="bg-[#F7F8FA] text-[#0F172A] max-md:fixed max-md:inset-x-0 max-md:top-0 max-md:z-10 max-md:grid max-md:w-full max-md:max-w-full max-md:grid-cols-[minmax(0,1fr)] max-md:grid-rows-[auto_minmax(120px,1fr)_auto_auto] max-md:overflow-hidden max-md:overscroll-none md:flex md:h-screen md:flex-col md:overflow-hidden dark:bg-[#0B0F19] dark:text-slate-100"
     >
       {/* Hidden File Inputs */}
       <input
@@ -3168,7 +3251,7 @@ export const EditorPage: React.FC = () => {
       />
 
       {/* Top Bar */}
-      <div className="max-md:order-1 max-md:min-w-0 max-md:w-full">
+      <div className="max-md:order-1 max-md:min-w-0 max-md:w-full max-md:touch-none">
         <EditorTopBar
           templateName={effectiveTemplate.name}
           projectName={projectName}
@@ -3207,7 +3290,7 @@ export const EditorPage: React.FC = () => {
       {/* Main 3-Zone Workspace (on mobile uses display:contents so children sit directly in 100dvh grid rows) */}
       <div className="max-md:contents md:flex md:min-h-0 md:flex-1 md:flex-row">
         {/* Desktop Left Rail & Mobile Bottom Tab Bar */}
-        <div className="max-md:order-4 max-md:min-w-0 max-md:w-full md:flex md:shrink-0">
+        <div className="max-md:order-4 max-md:min-w-0 max-md:w-full max-md:touch-none md:flex md:shrink-0">
           <EditorSidebar
             activeTab={desktopTab}
             mobileActiveTab={mobileSheetTab}
@@ -3342,7 +3425,8 @@ export const EditorPage: React.FC = () => {
             const target = e.target as HTMLElement | null;
             const isEmptyStage =
               e.target === e.currentTarget || target?.dataset.stageArea === 'true';
-            if (e.touches.length === 1 && (isHandMode || isEmptyStage)) {
+            const canPanMobileStage = isHandMode || canvasZoomMode === 'custom';
+            if (e.touches.length === 1 && canPanMobileStage && (isHandMode || isEmptyStage)) {
               stagePanRef.current = {
                 active: true,
                 startX: e.touches[0].clientX,
@@ -3355,7 +3439,6 @@ export const EditorPage: React.FC = () => {
           }}
           onTouchMove={(e) => {
             if (pinchRef.current.active && e.touches.length === 2) {
-              e.preventDefault();
               const dx = e.touches[0].clientX - e.touches[1].clientX;
               const dy = e.touches[0].clientY - e.touches[1].clientY;
               const dist = Math.hypot(dx, dy);
@@ -3386,14 +3469,15 @@ export const EditorPage: React.FC = () => {
               return;
             }
             if (stagePanRef.current.active && e.touches.length === 1) {
-              e.preventDefault();
               const dx = e.touches[0].clientX - stagePanRef.current.startX;
               const dy = e.touches[0].clientY - stagePanRef.current.startY;
+              const maxPanX = Math.max(140, Math.round(stageRect.width * 0.75));
+              const maxPanY = Math.max(140, Math.round(stageRect.height * 0.75));
               setStagePanX(
-                Math.max(-1200, Math.min(1200, Math.round(stagePanRef.current.initPanX + dx)))
+                Math.max(-maxPanX, Math.min(maxPanX, Math.round(stagePanRef.current.initPanX + dx)))
               );
               setStagePanY(
-                Math.max(-1200, Math.min(1200, Math.round(stagePanRef.current.initPanY + dy)))
+                Math.max(-maxPanY, Math.min(maxPanY, Math.round(stagePanRef.current.initPanY + dy)))
               );
             }
           }}
@@ -3402,7 +3486,7 @@ export const EditorPage: React.FC = () => {
             stagePanRef.current.active = false;
             setIsPanningStage(false);
           }}
-          className={`canvas-stage-dots relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-3 py-2 outline-none max-md:order-2 max-md:min-w-0 max-md:w-full md:p-5 ${
+          className={`canvas-stage-dots relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden overscroll-none px-3 py-2 outline-none max-md:order-2 max-md:min-w-0 max-md:w-full max-md:touch-none md:p-5 ${
             isPanningStage
               ? 'cursor-grabbing select-none'
               : isSpaceHeld || isHandMode
@@ -3632,7 +3716,6 @@ export const EditorPage: React.FC = () => {
                 onTouchMove={(e) => {
                   if (isHandMode || e.touches.length !== 1) return;
                   if (dragRef.current.mode !== 'none') {
-                    e.preventDefault();
                     moveCanvasDrag(e.touches[0].clientX, e.touches[0].clientY);
                   }
                 }}
@@ -4207,6 +4290,8 @@ export const EditorPage: React.FC = () => {
               highlightColor={highlightColor}
               onChangeHighlightColor={setHighlightColor}
               onResetStyleAll={panelProps.onResetStyleAll}
+              photoImg={photoImg}
+              secondaryPhotoImg={secondaryPhotoImg}
               onTriggerPhotoUpload={panelProps.onTriggerPhotoUpload}
               onPasteClipboardImage={handlePasteFromClipboardButton}
               photoZoom={photoZoom}
@@ -4218,11 +4303,13 @@ export const EditorPage: React.FC = () => {
               onResetPhoto={panelProps.onResetPhoto}
               photoDeleted={photoDeleted}
               onDeletePhoto={handleDeletePhoto}
+              onApplyCroppedPhoto={handleApplyCroppedPhoto}
               quoteSettings={quoteSettings}
               onChangeQuoteSettings={setQuoteSettings}
               onResetQuoteSettings={panelProps.onResetQuoteSettings}
               onTriggerSecondaryPhotoUpload={panelProps.onTriggerSecondaryPhotoUpload}
               onDeleteSecondaryPhoto={panelProps.onDeleteSecondaryPhoto}
+              onApplyCroppedSecondaryPhoto={handleApplyCroppedSecondaryPhoto}
               onTriggerCustomFrameUpload={panelProps.onTriggerCustomFrameUpload}
               logoSettings={logoSettings}
               onChangeLogoSettings={setLogoSettings}

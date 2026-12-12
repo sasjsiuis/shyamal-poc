@@ -321,11 +321,11 @@ function drawPhotoIntoBox(
   const drawW = imgW * finalScale;
   const drawH = imgH * finalScale;
 
-  const maxShiftX = Math.max((drawW - clipW) / 2, clipW * 0.25);
-  const maxShiftY = Math.max((drawH - clipH) / 2, clipH * 0.25);
+  const maxShiftX = Math.max(0, (drawW - clipW) / 2);
+  const maxShiftY = Math.max(0, (drawH - clipH) / 2);
 
-  const offsetX = (panX / 100) * maxShiftX;
-  const offsetY = (panY / 100) * maxShiftY;
+  const offsetX = (Math.max(-100, Math.min(100, panX)) / 100) * maxShiftX;
+  const offsetY = (Math.max(-100, Math.min(100, panY)) / 100) * maxShiftY;
 
   const drawX = clipX + (clipW - drawW) / 2 + offsetX;
   const drawY = clipY + (clipH - drawH) / 2 + offsetY;
@@ -3452,7 +3452,9 @@ function drawUnifiedBrandLogo(
   activeLogoImg: HTMLImageElement,
   logoSettings: LogoSettings
 ): RectBox {
-  const userScale = Math.max(0.25, Math.min(2.0, (logoSettings.scale || 100) / 100));
+  const rawLogoScale = logoSettings.scale || 100;
+  const normalizedLogoScale = rawLogoScale > 0 && rawLogoScale <= 3 ? rawLogoScale * 100 : rawLogoScale;
+  const userScale = Math.max(0.25, Math.min(2.5, normalizedLogoScale / 100));
   const shape: LogoShape = logoSettings.shape ?? 'original';
 
   let drawW: number;
@@ -3656,7 +3658,9 @@ function drawPortalDefaultLogo(
   logoSettings: LogoSettings,
   accentColor?: string
 ): RectBox {
-  const userScale = Math.max(0.25, Math.min(2.0, (logoSettings.scale || 100) / 100));
+  const rawLogoScale = logoSettings.scale || 100;
+  const normalizedLogoScale = rawLogoScale > 0 && rawLogoScale <= 3 ? rawLogoScale * 100 : rawLogoScale;
+  const userScale = Math.max(0.25, Math.min(2.5, normalizedLogoScale / 100));
   const shape: LogoShape = logoSettings.shape ?? 'original';
 
   let drawW = slot.maxWidth * userScale;

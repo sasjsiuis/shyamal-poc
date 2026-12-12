@@ -17,7 +17,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { ALL_TEMPLATES, TEMPLATE_CATEGORIES } from '../../data/templates';
+import { ALL_TEMPLATES, TEMPLATE_CATEGORIES, templateMatchesCategory } from '../../data/templates';
 import type {
   CustomTextItem,
   ExportFormat,
@@ -34,10 +34,12 @@ import type {
 } from '../../types/card';
 import { toBengaliDigits } from '../../utils/projectStorage';
 import { isQuoteStyleType } from '../../utils/quoteCardRenderer';
+import { isThumbnailStyleType } from '../../utils/thumbnailRenderer';
 import { EditableNumberBadge } from '../EditableNumberBadge';
 import { RangeSlider } from '../RangeSlider';
 import type { EditorTabId } from './EditorSidebar';
 import type { ParsedWord } from './EditorRightPanel';
+import { InlinePhotoCropper } from './InlinePhotoCropper';
 import { QuoteCustomizerSection } from './QuoteCustomizerSection';
 
 const TEXT_COLOR_PRESETS = [
@@ -120,10 +122,13 @@ export interface MobilePanelsProps {
   onChangeHighlightColor: (v: string) => void;
   onResetStyleAll: () => void;
   // Photo
+  photoImg?: HTMLImageElement | null;
+  secondaryPhotoImg?: HTMLImageElement | null;
   onTriggerPhotoUpload: () => void;
   onPasteClipboardImage: () => void;
   photoDeleted?: boolean;
   onDeletePhoto?: () => void;
+  onApplyCroppedPhoto?: (dataUrl: string) => void;
   photoZoom: number;
   onChangePhotoZoom: (v: number) => void;
   photoPanX: number;
@@ -136,6 +141,7 @@ export interface MobilePanelsProps {
   onResetQuoteSettings: () => void;
   onTriggerSecondaryPhotoUpload: () => void;
   onDeleteSecondaryPhoto: () => void;
+  onApplyCroppedSecondaryPhoto?: (dataUrl: string) => void;
   onTriggerCustomFrameUpload: () => void;
   // Logo
   logoSettings: LogoSettings;
@@ -257,13 +263,21 @@ export const MobilePanels: React.FC<MobilePanelsProps> = (props) => {
   const filteredTemplates = useMemo(() => {
     const q = tplSearch.trim().toLowerCase();
     return resolvedTemplates.filter((t) => {
-      const catMatch = tplCategory === 'সব' || t.category === tplCategory;
+      const catMatch = templateMatchesCategory(t, tplCategory);
       const catLabel = getCategoryDisplayName(t.category).toLowerCase();
+      const extraCatMatch = Boolean(
+        t.extraCategories?.some(
+          (ec) =>
+            ec.toLowerCase().includes(q) ||
+            getCategoryDisplayName(ec).toLowerCase().includes(q)
+        )
+      );
       const queryMatch =
         !q ||
         t.name.toLowerCase().includes(q) ||
         t.category.toLowerCase().includes(q) ||
-        catLabel.includes(q);
+        catLabel.includes(q) ||
+        extraCatMatch;
       return catMatch && queryMatch;
     });
   }, [resolvedTemplates, tplSearch, tplCategory, props.categoryNames]);
@@ -1030,6 +1044,19 @@ export const MobilePanels: React.FC<MobilePanelsProps> = (props) => {
           </div>
         )}
 
+        {!props.photoDeleted && props.photoImg && props.onApplyCroppedPhoto && (
+          <InlinePhotoCropper
+            photoImg={props.photoImg}
+            defaultAspect={isThumbnailStyleType(props.effectiveTemplate.styleType) ? '16:9' : 'free'}
+            buttonLabel="ছবি ক্রপ করুন"
+            onApplyCrop={(url) => {
+              props.onApplyCroppedPhoto?.(url);
+              props.onFeedback('ছবি ক্রপ করা হয়েছে ✓', 'photo');
+            }}
+            compact
+          />
+        )}
+
         {props.effectiveTemplate.supportsSecondaryPhoto &&
           !isQuoteStyleType(props.effectiveTemplate.styleType) && (
             <div className="space-y-2 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-3 dark:border-[#1F2937] dark:bg-[#0B0F19]">
@@ -1059,6 +1086,18 @@ export const MobilePanels: React.FC<MobilePanelsProps> = (props) => {
                     : '২য় ছবি আপলোড করুন'}
                 </span>
               </button>
+              {props.secondaryPhotoImg && props.onApplyCroppedSecondaryPhoto && (
+                <InlinePhotoCropper
+                  photoImg={props.secondaryPhotoImg}
+                  defaultAspect="free"
+                  buttonLabel="২য় ছবি ক্রপ করুন"
+                  onApplyCrop={(url) => {
+                    props.onApplyCroppedSecondaryPhoto?.(url);
+                    props.onFeedback('২য় ছবি ক্রপ করা হয়েছে ✓', 'photo');
+                  }}
+                  compact
+                />
+              )}
             </div>
           )}
 
@@ -1213,18 +1252,26 @@ export const MobilePanels: React.FC<MobilePanelsProps> = (props) => {
         <div>
           <SliderHeaderRow
             label="লোগো সাইজ"
-            value={Math.round(props.logoSettings.scale * 100)}
-            min={50}
-            max={200}
+            value={Math.round(
+              props.logoSettings.scale > 0 && props.logoSettings.scale <= 3
+                ? props.logoSettings.scale * 100
+                : props.logoSettings.scale
+            )}
+            min={25}
+            max={250}
             suffix="%"
-            onChange={(val) => props.onChangeLogoSettings((p) => ({ ...p, scale: val / 100 }))}
-            onReset={() => props.onChangeLogoSettings((p) => ({ ...p, scale: 1 }))}
+            onChange={(scale) => props.onChangeLogoSettings((p) => ({ ...p, scale }))}
+            onReset={() => props.onChangeLogoSettings((p) => ({ ...p, scale: 100 }))}
           />
           <RangeSlider
-            min={50}
-            max={200}
-            value={Math.round(props.logoSettings.scale * 100)}
-            onChange={(val) => props.onChangeLogoSettings((p) => ({ ...p, scale: val / 100 }))}
+            min={25}
+            max={250}
+            value={Math.round(
+              props.logoSettings.scale > 0 && props.logoSettings.scale <= 3
+                ? props.logoSettings.scale * 100
+                : props.logoSettings.scale
+            )}
+            onChange={(scale) => props.onChangeLogoSettings((p) => ({ ...p, scale }))}
             ariaLabel="লোগো সাইজ"
           />
         </div>

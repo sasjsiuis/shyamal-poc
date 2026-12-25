@@ -174,7 +174,7 @@ canvas#cv{display:block;margin:auto;max-width:100%;max-height:62vh;border-radius
 <label>অবস্থান<select id="pos"><option value="l">নিচে বামে<option value="c">নিচে মাঝে<option value="r">নিচে ডানে</select></label><label>ফ্রেম<select id="frame"><option value="h">১৯২০×১০৮০<option value="v">১০৮০×১৯২০ রিলস</select></label></div>
 <label>কার্ডের মাপের ধরন<select id="mode"><option value="big">বড় (এডিটিংয়ে বসানোর জন্য)</option><option value="air">সম্প্রচার (প্রস্থের সর্বোচ্চ ৪০%)</option></select></label>
 <label><span>কার্ডের সাইজ: <b id="sv"></b></span><input type="range" id="size" min="0" max="100" value="100"></label>
-<label>ব্যাকগ্রাউন্ড<select id="bg"><option value="#0000FF">নীল স্ক্রিন<option value="#00FF00">সবুজ স্ক্রিন<option value="">স্বচ্ছ</select></label><div id="warn"></div>
+<label>ব্যাকগ্রাউন্ড<select id="bg"><option value="">স্বচ্ছ (ব্যাকগ্রাউন্ড ছাড়া)<option value="#0000FF">নীল স্ক্রিন<option value="#00FF00">সবুজ স্ক্রিন</select></label><label>এক্সপোর্ট এরিয়া<select id="crop"><option value="card">শুধু লোয়ার কার্ড (ক্রপ করা)<option value="full">পুরো ফ্রেম (১৯২০×১০৮০ / ১০৮০×১৯২০)</select></label><div id="warn"></div>
 </section>
 <section id="p"><canvas id="cv"></canvas><div class="bar"><button id="again">আবার চালাও</button><button class="gr" id="png">PNG নামান</button><button class="go" id="vid">ভিডিও নামান</button></div><div id="msg" role="status"></div></section>
 <section id="g"><b>টেমপ্লেট বেছে নিন</b><div id="gal"></div></section></main>
@@ -2050,10 +2050,10 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 </script>
 <script>
 const $=i=>document.getElementById(i),KEY='ss-card-v2',cv=$('cv'),cx=cv.getContext('2d'),logo=new Image();
-const ids=['name','role','third','font','cR','cG','cW','cK','anim','dur','pos','frame','mode','size','bg','lshape','ring','shadow','lanim','logoSize','sName','sRole','sThird','tX','tY','theme'];
+const ids=['name','role','third','font','cR','cG','cW','cK','anim','dur','pos','frame','mode','size','bg','crop','lshape','ring','shadow','lanim','logoSize','sName','sRole','sThird','tX','tY','theme'];
 for(let i=5;i<=15;i++)$('dur').add(new Option(i.toLocaleString('bn')+' সেকেন্ড',i));$('dur').value=8;
 let tpl=0,start=performance.now(),busy=false;
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s){ids.forEach(i=>{if(i in s)$(i).value=s[i]});tpl=s.tpl||0}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){ids.forEach(i=>{if(i in s)$(i).value=s[i]});tpl=s.tpl||0}if(!localStorage.getItem('ss-bg-default-v3')){$('bg').value='';$('crop').value='card';localStorage.setItem('ss-bg-default-v3','1')}}catch(e){}
 let g,S,LG,TA=1;
 const box=(x,y,w,h,f,r=0)=>{g.fillStyle=f;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()},
 poly=(f,...p)=>{g.fillStyle=f;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.fill()},
@@ -2193,26 +2193,32 @@ function enter(m,q,R){const e=ease(q),v=1-e,Z=R+12,z=s=>g.scale(s,s),A=a=>g.glob
  mark(R)}
 function layout(){const [W,H]=S.frame=='h'?[1920,1080]:[1080,1920],k=S.size/100,f=S.mode=='big'?.65+.28*k:.25+.15*k,w=W*f,s=w/1000,m=W*.035;
  return{W,H,f,s,w,x:S.pos=='l'?m:S.pos=='r'?W-m-w:(W-w)/2,y:H-260*s-(S.frame=='h'?H*.07:H*.16)}}
-function render(t){const o=layout(),D=+S.dur,a=S.anim;if(cv.width!=o.W||cv.height!=o.H){cv.width=o.W;cv.height=o.H}g=cx;
- g.clearRect(0,0,o.W,o.H);if(S.bg){g.fillStyle=S.bg;g.fillRect(0,0,o.W,o.H)}
- const p=Math.min(clamp(t/.9),clamp((D-.1-t)/.7)),e=ease(p),own=a=='own';if(!own&&p<=0)return;g.save();g.translate(o.x,o.y);g.scale(o.s,o.s);o_s=o.s;
- if(a=='slide')g.translate((S.pos=='r'?(o.W-o.x)/o.s+80:-(o.x/o.s+1080))*(1-e),0);
+function exportRect(){const o=layout();if(S.crop!='card')return{...o,outW:o.W,outH:o.H,ox:0,oy:0};const x0=Math.max(0,Math.floor(o.x-36*o.s)),y0=Math.max(0,Math.floor(o.y-26*o.s));const x1=Math.min(o.W,Math.ceil(o.x+1064*o.s)),y1=Math.min(o.H,Math.ceil(o.y+294*o.s));let outW=Math.max(2,x1-x0),outH=Math.max(2,y1-y0);if(outW%2)outW=Math.max(2,outW-1);if(outH%2)outH=Math.max(2,outH-1);return{...o,outW,outH,ox:x0,oy:y0}}
+function render(t){const r=exportRect(),D=+S.dur,a=S.anim;if(cv.width!=r.outW||cv.height!=r.outH){cv.width=r.outW;cv.height=r.outH}g=cx;
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,r.outW,r.outH);if(S.bg){g.fillStyle=S.bg;g.fillRect(0,0,r.outW,r.outH)}
+ const p=Math.min(clamp(t/.9),clamp((D-.1-t)/.7)),e=ease(p),own=a=='own';if(!own&&p<=0)return;g.save();g.translate(r.x-r.ox,r.y-r.oy);g.scale(r.s,r.s);o_s=r.s;
+ if(a=='slide')g.translate((S.pos=='r'?(r.W-r.x)/r.s+80:-(r.x/r.s+1080))*(1-e),0);
  if(a=='pop'){const z=back(p);g.translate(500,135);g.scale(z,z);g.translate(-500,-135);g.globalAlpha=clamp(p*3)}
  if(a=='fade'){g.globalAlpha=e;g.translate(0,30*(1-e))}
  if(a=='wipe'){g.beginPath();g.rect(-30,-60,1100*e,400);g.clip()}
  if(a=='spin'){g.translate(115,135);g.rotate((e-1)*6.283);g.scale(e,e);g.translate(-115,-135)}
  card(tpl,own?t:3,own?D:9,false);g.restore()}
-function thumbs(){[...$('gal').children].forEach((b,n)=>{g=b.firstChild.getContext('2d');o_s=.4;g.setTransform(.4,0,0,.4,8,4);g.clearRect(-20,-10,1100,300);card(n,3,9,true);b.className=n==tpl?'on':''})}
+const visThumbs=new Set();let lastThumbAt=0;
+function drawThumb(b,n,tNow){if(!b||!b.firstChild)return;const ctx=b.firstChild.getContext('2d'),prevO=o_s;g=ctx;
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,416,112);g.save();o_s=.4;g.setTransform(.4,0,0,.4,8,4);
+ const TD=6.2,tn=((tNow/1000)+n*0.42)%TD;card(n,tn,TD,false);g.restore();o_s=prevO}
+function thumbs(tNow=performance.now()){const kids=[...$('gal').children];kids.forEach((b,n)=>{b.className=n==tpl?'on':'';if(!visThumbs.size||visThumbs.has(n))drawThumb(b,n,tNow)})}
 async function fonts(){const s=S.name+S.role+S.third+'ব্রেকিং নিউজ সাক্ষাৎকার সরাসরি বিশেষ প্রতিবেদন';await Promise.all((S.font?[S.font]:FONTS).flatMap(f=>[500,600,700].map(w=>document.fonts.load(`${w} 40px "${f}"`,s))));await document.fonts.ready}
-async function update(replay){read();await fonts();const o=layout();$('sv').textContent='প্রস্থের '+Math.round(o.f*100).toLocaleString('bn')+'%';
- $('warn').textContent=S.bg=='#00FF00'?'সতর্কতা: সবুজ স্ক্রিন কী করলে কার্ডের সবুজ অংশও কেটে যেতে পারে। নীল স্ক্রিন বা স্বচ্ছ বেছে নিন।':S.bg?'নীল কী করলে কার্ডে নীল রং রাখবেন না। ফেডের চেয়ে স্লাইড বা ওয়াইপে কিনারা পরিষ্কার থাকে।':'স্বচ্ছ ভিডিও শুধু WebM হয় (MP4 স্বচ্ছতা রাখতে পারে না)।';
+async function update(replay){read();await fonts();const o=exportRect();$('sv').textContent='প্রস্থের '+Math.round(o.f*100).toLocaleString('bn')+'%';
+ const dim=o.outW.toLocaleString('bn')+'×'+o.outH.toLocaleString('bn')+'px';
+ $('warn').textContent=S.bg=='#00FF00'?`সতর্কতা: সবুজ স্ক্রিন কী করলে কার্ডের সবুজ অংশও কেটে যেতে পারে। আউটপুট: ${dim}`:S.bg?`নীল কী করলে কার্ডে নীল রং রাখবেন না। আউটপুট: ${dim} (MP4 ৩০fps)`:`স্বচ্ছ ব্যাকগ্রাউন্ড (কোনো রং ছাড়া) · আউটপুট: ${dim} · WebM (VP9, ২৫ Mbps ফুল কোয়ালিটি)।`;
  try{localStorage.setItem(KEY,JSON.stringify({...S,tpl}))}catch(e){}if(replay)start=performance.now();thumbs()}
-function loop(n){if(!busy&&S){const D=+S.dur;render(((n-start)/1000)%(D+.4))}requestAnimationFrame(loop)}
+function loop(n){if(!busy&&S){const D=+S.dur;render(((n-start)/1000)%(D+.4));if(n-lastThumbAt>=33){lastThumbAt=n;const kids=$('gal').children;if(visThumbs.size){visThumbs.forEach(idx=>drawThumb(kids[idx],idx,n))}else{for(let idx=0;idx<kids.length;idx++)drawThumb(kids[idx],idx,n)}}}requestAnimationFrame(loop)}
 function save(blob,ext){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`name-card-${tpl+1}.${ext}`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 const say=m=>$('msg').textContent=m,lock=v=>{busy=v;document.querySelectorAll('button,input,select').forEach(e=>e.disabled=v)};
 $('png').onclick=async()=>{lock(true);try{await fonts();render(S.dur/2);const b=await new Promise(r=>cv.toBlob(r,'image/png'));save(b,'png');say('PNG তৈরি হয়েছে।')}finally{lock(false);start=performance.now()-2000}};
 async function mp4(){if(!window.VideoEncoder)return null;const{width,height}=cv;let cfg;
- for(const codec of['avc1.640028','avc1.4d0028','avc1.420028']){const c={codec,width,height,bitrate:12e6,framerate:30};if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}
+ for(const codec of['avc1.640033','avc1.640028','avc1.4d0028','avc1.420028']){const c={codec,width,height,bitrate:20e6,framerate:30};if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}
  if(!cfg)return null;const target=new Mp4Muxer.ArrayBufferTarget(),mx=new Mp4Muxer.Muxer({target,video:{codec:'avc',width,height,frameRate:30},fastStart:'in-memory'});let err;
  const en=new VideoEncoder({output:(c,m)=>mx.addVideoChunk(c,m),error:e=>err=e});en.configure(cfg);const N=S.dur*30;
  for(let i=0;i<N;i++){if(err)throw err;render(i/30);const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/30),duration:33333});en.encode(f,{keyFrame:i%30==0});f.close();
@@ -2220,7 +2226,7 @@ async function mp4(){if(!window.VideoEncoder)return null;const{width,height}=cv;
  await en.flush();en.close();mx.finalize();return new Blob([target.buffer],{type:'video/mp4'})}
 async function record(){const types=(S.bg?['video/mp4;codecs=avc1.640028']:[]).concat('video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm');
  const type=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));if(!type)throw new Error('এই ব্রাউজারে ভিডিও রেকর্ড হয় না। Chrome ব্যবহার করুন।');
- render(0);const st=cv.captureStream(30),rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:12e6}),parts=[];rec.ondataavailable=e=>parts.push(e.data);const done=new Promise(r=>rec.onstop=r);rec.start();
+ render(0);const st=cv.captureStream(30),rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:S.bg?20e6:25e6}),parts=[];rec.ondataavailable=e=>parts.push(e.data);const done=new Promise(r=>rec.onstop=r);rec.start();
  say('রেকর্ড হচ্ছে, এই ট্যাব খোলা রাখুন…');const t0=performance.now();await new Promise(r=>{const step=()=>{const t=(performance.now()-t0)/1000;render(Math.min(t,S.dur));t<+S.dur+.1?requestAnimationFrame(step):r()};step()});
  rec.stop();await done;st.getTracks().forEach(t=>t.stop());return new Blob(parts,{type:type.split(';')[0]})}
 $('vid').onclick=async()=>{lock(true);try{await fonts();render(0);let b=null;if(S.bg)try{b=await mp4()}catch(e){}b=b||await record();const m=b.type=='video/mp4';save(b,m?'mp4':'webm');
@@ -2233,6 +2239,6 @@ $('up').addEventListener('change',ev=>{const f=ev.target.files[0];if(!f)return;c
 $('reset').onclick=()=>{try{localStorage.removeItem(LK)}catch(e){}$('up').value='';setLogo(DEF())};
 $('theme').addEventListener('input',()=>{[$('cR').value,$('cG').value]=$('theme').value.split(',');update()});
 ids.forEach(i=>$(i).addEventListener('input',()=>update(['anim','dur','pos','frame'].includes(i))));
-T.forEach((t,n)=>{const b=document.createElement('button');b.innerHTML='<canvas width="416" height="112"></canvas>'+t[0];b.onclick=()=>{tpl=n;update(true)};$('gal').append(b)});
+const thumbIO='IntersectionObserver' in window?new IntersectionObserver(es=>{es.forEach(e=>{const i=+e.target.dataset.idx;e.isIntersecting?visThumbs.add(i):visThumbs.delete(i)})},{root:$('gal'),rootMargin:'120px'}):null;T.forEach((t,n)=>{const b=document.createElement('button');b.dataset.idx=n;b.innerHTML='<canvas width="416" height="112"></canvas>'+t[0];b.onclick=()=>{tpl=n;update(true)};$('gal').append(b);if(thumbIO)thumbIO.observe(b)});
 let L0=null;try{L0=localStorage.getItem('ss-logo')}catch(e){}logo.onload=()=>{$('hl').src=logo.src;update(true).then(()=>requestAnimationFrame(loop))};logo.src=L0||DEF();
 </script></body></html>

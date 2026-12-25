@@ -175,6 +175,72 @@ const HOST_THEME_CSS = `
   html[data-mxb-theme="dark"] #warn {
     color: #FBBF24 !important;
   }
+
+  html[data-mxb-theme="dark"] canvas#cv {
+    background: repeating-conic-gradient(#1E293B 0 25%, #0F172A 0 50%) 0 / 22px 22px !important;
+  }
+
+  /* Desktop: pin preview in place; scroll left controls and template gallery independently */
+  @media (min-width: 801px) {
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      flex-shrink: 0;
+    }
+
+    main {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "s p" "s g";
+      gap: 14px;
+      padding: 14px 16px;
+    }
+
+    #s {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      min-height: 0;
+      height: 100%;
+      padding-bottom: 24px;
+    }
+
+    #p {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    canvas#cv {
+      max-height: 38vh;
+    }
+
+    #g {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #gal {
+      flex: 1;
+      min-height: 0;
+      max-height: none !important;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
 `;
 
 export const NameCardMakerPage: React.FC = () => {

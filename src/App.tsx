@@ -5,6 +5,7 @@ import { EditorPage } from './pages/EditorPage';
 import { HomePage } from './pages/HomePage';
 import { LearnPage } from './pages/LearnPage';
 import { MyWorkPage } from './pages/MyWorkPage';
+import { NameCardMakerPage } from './pages/NameCardMakerPage';
 import { TemplatesGalleryPage } from './pages/TemplatesGalleryPage';
 
 declare global {
@@ -40,6 +41,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/templates" element={<TemplatesGalleryPage />} />
+      <Route path="/name-card-maker" element={<NameCardMakerPage />} />
       <Route path="/my-work" element={<MyWorkPage />} />
       <Route path="/learn" element={<LearnPage />} />
       <Route path="/admin" element={<AdminLicensesPage />} />

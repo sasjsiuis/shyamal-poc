@@ -54,6 +54,9 @@ export const Navbar: React.FC = () => {
           <NavLink to="/templates" className={navLinkClass}>
             টেমপ্লেট
           </NavLink>
+          <NavLink to="/name-card-maker" className={navLinkClass}>
+            নেম কার্ড মেকার
+          </NavLink>
           <NavLink to="/my-work" className={navLinkClass}>
             আমার কাজ
           </NavLink>
@@ -106,6 +109,9 @@ export const Navbar: React.FC = () => {
         </NavLink>
         <NavLink to="/templates" className={navLinkClass}>
           টেমপ্লেট
+        </NavLink>
+        <NavLink to="/name-card-maker" className={navLinkClass}>
+          নেম কার্ড মেকার
         </NavLink>
         <NavLink to="/my-work" className={navLinkClass}>
           আমার কাজ

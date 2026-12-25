@@ -167,7 +167,7 @@ canvas#cv{display:block;margin:auto;max-width:100%;max-height:62vh;border-radius
 @media(max-width:800px){main{display:flex;flex-direction:column;padding:8px}#p{order:-1;position:sticky;top:0;z-index:2}canvas#cv{max-height:34vh}}
 </style></head><body><header><img id="hl" alt="লোগো"><h1>নেম কার্ড মেকার</h1></header><main>
 <section id="s">
-<label>নাম<input id="name" value="মো: আব্দুল মুহিদ"></label><label>পদবি<input id="role" value="স্টাফ রিপোর্টার"></label><label>তৃতীয় লাইন (ঐচ্ছিক)<input id="third" placeholder="সংগঠন বা এলাকা"></label>
+<label>নাম<input id="name" value="মো: আব্দুল মুহিদ"></label><label>পদবি<input id="role" value="স্টাফ রিপোর্টার"></label><label>তৃতীয় লাইন (ঐচ্ছিক)<input id="third" placeholder="সংগঠন বা এলাকা"></label><div class="r"><label>বিশেষ / এক্সট্রা লেখা<select id="showBadge"><option value="1">দেখান<option value="0">বাদ দিন (রিমুভ)</select></label><label>নিজের ব্যাজ লেখা<input id="badgeText" placeholder="ঐচ্ছিক (যেমন: লাইভ)"></label></div>
 <label>ফন্ট<select id="font"><option value="">টেমপ্লেটের নিজস্ব<option>Hind Siliguri<option>Noto Sans Bengali<option>Noto Serif Bengali<option>Anek Bangla<option>Baloo Da 2<option>Tiro Bangla</select></label>
 <label>নিজের লোগো দিন<input type="file" id="up" accept="image/*"></label><button id="reset">আগের লোগো ফিরিয়ে আনুন</button><div class="r"><label>লোগোর আকৃতি<select id="lshape"><option value="round">গোল করে কাটা<option value="orig">পুরো লোগো (না কেটে)</select></label><label>বর্ডার<select id="ring"><option value="auto">সাদা ও সোনালি<option value="white">সাদা<option value="gold">সোনালি<option value="dark">কালো-সাদা<option value="none">নেই</select></label><label>শ্যাডো<select id="shadow"><option value="1">চালু<option value="0">বন্ধ</select></label><label>লোগো অ্যানিমেশন<select id="lanim"><option value="">টেমপ্লেটের নিজস্ব<option value="0">ঘুরে আসা<option value="1">ইলাস্টিক পপ<option value="2">গড়িয়ে আসা<option value="3">লাফিয়ে পড়া<option value="4">নিচ থেকে ওঠা<option value="5">পাশে ফ্লিপ<option value="6">উপর-নিচ ফ্লিপ<option value="7">জুম থেকে বসা<option value="8">দোলনা<option value="9">গোল হয়ে খোলা<option value="10">ঘড়ির কাঁটা<option value="11">আড়াআড়ি ফালি<option value="12">খাড়া ফালি<option value="13">টাইলস জোড়া<option value="14">সিল মারা<option value="15">দুই ভাগ জোড়া<option value="16">কক্ষপথ<option value="17">ছায়া রেখে ছুটে আসা<option value="18">কোণাকুণি ওয়াইপ<option value="19">আগে রিং<option value="20">কোণ থেকে ঘুরে<option value="21">ঘূর্ণি<option value="22">মাঝ থেকে পর্দা<option value="23">জেলি</select></label></div><label>লোগোর সাইজ<input type="range" id="logoSize" min="75" max="110" value="100"></label><label>নামের সাইজ<input type="range" id="sName" min="60" max="135" value="100"></label><label>পদবির সাইজ<input type="range" id="sRole" min="60" max="135" value="100"></label><label>তৃতীয় লাইনের সাইজ<input type="range" id="sThird" min="60" max="135" value="100"></label><div class="r"><label>লেখা ডানে-বামে<input type="range" id="tX" min="-40" max="40" value="0"></label><label>লেখা উপরে-নিচে<input type="range" id="tY" min="-25" max="25" value="0"></label></div><label>রঙের থিম<select id="theme"><option value="#e8141c,#1fae5f">লাল ও সবুজ<option value="#c40f16,#c40f16">শুধু লাল<option value="#0f7a43,#0f7a43">গাঢ় সবুজ<option value="#8c0d14,#8c0d14">মেরুন ও সোনালি<option value="#1b1d22,#3a3f4a">কালো ও সোনালি</select></label><div class="c"><label>লাল<input type="color" id="cR" value="#e8141c"></label><label>সবুজ<input type="color" id="cG" value="#1fae5f"></label><label>সাদা<input type="color" id="cW" value="#ffffff"></label><label>কালো<input type="color" id="cK" value="#111111"></label></div>
 <div class="r"><label>অ্যানিমেশন<select id="anim"><option value="own">টেমপ্লেটের নিজস্ব<option value="slide">স্লাইড<option value="pop">পপ<option value="wipe">ওয়াইপ<option value="fade">ফেড<option value="spin">লোগো ঘুরে আসা</select></label><label>সময়<select id="dur"></select></label>
@@ -177,7 +177,7 @@ canvas#cv{display:block;margin:auto;max-width:100%;max-height:62vh;border-radius
 <label>ব্যাকগ্রাউন্ড<select id="bg"><option value="">স্বচ্ছ (ব্যাকগ্রাউন্ড ছাড়া)<option value="#0000FF">নীল স্ক্রিন<option value="#00FF00">সবুজ স্ক্রিন</select></label><label>এক্সপোর্ট এরিয়া<select id="crop"><option value="card">শুধু লোয়ার কার্ড (ক্রপ করা)<option value="full">পুরো ফ্রেম (১৯২০×১০৮০ / ১০৮০×১৯২০)</select></label><div id="warn"></div>
 </section>
 <section id="p"><canvas id="cv"></canvas><div class="bar"><button id="again">আবার চালাও</button><button class="gr" id="png">PNG নামান</button><button class="go" id="vid">ভিডিও নামান</button></div><div id="msg" role="status"></div></section>
-<section id="g"><b>টেমপ্লেট বেছে নিন</b><div id="gal"></div></section></main>
+<section id="g"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>টেমপ্লেট বেছে নিন (<span id="tcnt">৮৪</span>টি)</b><input id="tq" type="search" placeholder="টেমপ্লেট খুঁজুন..." style="width:190px;max-width:100%;padding:5px 10px;font-size:13px"></div><div id="gal"></div></section></main>
 <script>"use strict";
 var Mp4Muxer = (() => {
   var __defProp = Object.defineProperty;
@@ -2050,7 +2050,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 </script>
 <script>
 const $=i=>document.getElementById(i),KEY='ss-card-v2',cv=$('cv'),cx=cv.getContext('2d'),logo=new Image();
-const ids=['name','role','third','font','cR','cG','cW','cK','anim','dur','pos','frame','mode','size','bg','crop','lshape','ring','shadow','lanim','logoSize','sName','sRole','sThird','tX','tY','theme'];
+const ids=['name','role','third','showBadge','badgeText','font','cR','cG','cW','cK','anim','dur','pos','frame','mode','size','bg','crop','lshape','ring','shadow','lanim','logoSize','sName','sRole','sThird','tX','tY','theme'];
 for(let i=5;i<=15;i++)$('dur').add(new Option(i.toLocaleString('bn')+' সেকেন্ড',i));$('dur').value=8;
 let tpl=0,start=performance.now(),busy=false;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){ids.forEach(i=>{if(i in s)$(i).value=s[i]});tpl=s.tpl||0}if(!localStorage.getItem('ss-bg-default-v3')){$('bg').value='';$('crop').value='card';localStorage.setItem('ss-bg-default-v3','1')}}catch(e){}
@@ -2108,9 +2108,9 @@ const T=[
 ['টিকার বার','rl60,48,940,130,W,6;rr200,186,800,48,K,6;gu820,188,165,44,R,সর্বশেষ',L1,'250,143,690,L,188,KRW,89|145|210',4,'s'],
 ['শিরোনাম আন্ডারলাইন','rf160,40,830,195,Q,18;rx265,212,650,9,R;rx265,224,420,5,G',LW,'255,126,700,L,160,KF',0,'s'],
 ['মাইক্রোফোন','rx100,45,880,185,H,92;cz900,137,66,0,R;iz864,101,72,0,W,m',LW,'250,137,550,L,160,WY',1,'p'],
-['গোধূলি','ry110,45,880,185,RM,26;rm140,36,240,12,Y,6;rm720,226,240,12,Y,6',LY,T1+'WW',3,'s']];
+['গোধূলি','ry110,45,880,185,RM,26;rm140,36,240,12,Y,6;rm720,226,240,12,Y,6',LY,T1+'WW',3,'s'],['সিএনএন নেভি','px110,44,850,182,NB,36;px110,214,830,12,Y,10;px938,44,24,182,C,12;pr972,44,12,182,Y,12',LY,T1+'WY',0,'s'],['বিবিসি ক্রিমসন','rx96,62,894,166,W,10;gd245,20,170,42,N,নিউজ;rx96,218,894,12,R;ry970,62,14,156,N',L1,'250,148,660,L,146,NR',1,'s'],['রয়টার্স অরেঞ্জ','px106,46,854,180,DS,34;px120,214,812,12,O,12;px934,46,26,180,O,14;pr970,46,12,180,A,14',LW,T1+'WA',0,'s'],['স্যাটেলাইট ব্লু','rm75,46,920,180,UN,90;sm83,54,904,164,C,82;iz905,107,56,0,C,g',LY,'255,136,590,L,158,WC',2,'p'],['প্রাইম টাইম','rx100,60,890,170,S,14;gd245,20,190,42,I,প্রাইম;rx100,220,890,10,B;ry972,72,8,136,A',LY,'250,146,660,L,148,WA',3,'s'],['ব্রেকিং অ্যাম্বার','al96,62,900,168,S,62;gd245,20,235,44,OA,ব্রেকিং;rx108,220,790,10,A',LW,'250,147,590,L,148,WA',1,'h'],['সাইবার সায়ান','rm96,46,894,180,S,18;sx96,46,894,180,C,18;rx252,208,650,7,CI;cz936,136,20,5,C',LY,'255,132,610,L,152,WC',2,'p'],['নিওন ভায়োলেট','rm88,46,902,180,IV,28;sm98,56,882,160,L,20;rx252,46,620,6,C',LW,'250,137,590,L,156,WY',0,'e'],['ডার্ক গ্লাস','rm46,38,940,196,q,34;sf56,48,920,176,L,28;rx255,212,630,6,C',LY,'255,134,660,L,156,WC',3,'s'],['পডকাস্ট প্রো','rm80,46,910,180,IN,90;rm88,54,894,164,ZV,82;iz896,105,60,0,W,m',LW,'255,136,560,L,154,WW',4,'e'],['স্টার্টআপ ইন্ডিগো','rm96,46,894,180,W,20;rx96,46,894,12,IB;ry970,68,10,136,I;rx252,208,520,6,C',L1,'255,134,640,L,154,NI',2,'s'],['ডিজিটাল ম্যাট্রিক্স','rm96,46,894,180,S,16;dl260,64,680,140,X;rx96,216,894,10,CT',LY,'255,134,640,L,154,WA',5,'o'],['প্লাটিনাম ব্ল্যাক','rm96,46,894,180,D,12;sm108,58,870,156,L,6;rx255,204,640,5,YA',LY,'255,134,650,L,154,WL',3,'s'],['এমারেল্ড গোল্ড','px106,44,856,184,ET,32;px118,216,818,12,Y,10;px936,44,22,184,Y,12;pr968,44,12,184,L,12',LY,T1+'WY',0,'s'],['আইভরি এডিটরিয়াল','rm96,46,894,180,P,8;rx96,46,894,10,N;rx255,208,590,7,A;ry976,66,6,138,U',L1,'255,134,640,L,154,NT',2,'s'],['রয়্যাল পার্পল','rm92,46,898,180,JV,24;rx104,40,860,8,Y;rx255,214,660,7,Y',LY,'255,136,640,L,154,WY',0,'o'],['স্লিক স্যাফায়ার','nm88,46,902,180,UN,56;sy250,60,690,152,C,42',LW,'275,136,590,L,148,WC',1,'s'],['মিনিমাল মোনো','rm76,50,910,172,S,86;sf86,60,890,152,L,76',L1,'255,136,660,L,152,WL',3,'s'],['স্পোর্টস ফায়ার','px100,46,860,180,D,42;px110,214,820,12,OR,10;iz888,106,56,0,A,b;pr950,46,24,180,O,18',LY,'250,136,560,L,154,WA',1,'h'],['লাইভ স্টুডিও','rx96,62,894,168,NI,16;gd700,20,185,44,ZR,লাইভ;rx96,220,894,10,Z;iz908,92,48,0,W,c',LW,'250,145,580,L,148,WY',4,'b'],['ব্লিৎজ অরেঞ্জ','rr190,46,800,98,OR,10;rl160,148,780,82,W,10;rz960,46,18,184,A',L1,'255,138,630,L,176,WN,96|190|218',5,'s'],['স্টার নাইট','rm92,46,898,180,SV,22;rx92,216,898,10,YA;iz910,104,54,0,Y,s',LY,'255,135,580,L,154,WY',0,'s'],['টপ স্টোরি','rr200,54,790,94,BN,10;rl170,152,770,78,L,10;gd245,18,165,40,A,শীর্ষ',L1,'255,142,640,L,172,WN,101|192|218',2,'p'],['ভাইরাল ম্যাগাজিন','px104,46,860,180,ZV,34;sm118,58,832,156,W,8;rx255,212,620,8,Y',LW,'255,136,630,L,152,WY',4,'s'],['নেভি স্প্লিট','rr190,46,800,102,W,8;rl160,150,790,82,N,8;rx160,226,790,8,Y',L1,'255,140,650,L,178,NY,98|191|216',5,'s'],['টিল রিবন','rl190,46,800,100,T,10;rr160,148,790,84,W,10;ry968,46,16,186,C',L1,'255,139,640,L,178,WT,97|190|216',2,'s'],['রাইট নেভি','pl26,44,844,182,NB,34;pl18,214,812,12,C,12;pl6,44,14,182,Y,12',RT,'745,136,650,R,160,WC',0,'s'],['রাইট গ্লাস','rm16,42,950,190,q,34;sf26,52,930,170,L,28;rx80,212,630,6,Y',RT,'740,132,640,R,144,WY',3,'o'],['রাইট এমারেল্ড','pl26,44,844,182,ET,34;pl16,214,818,12,Y,12;pl4,44,12,182,G,12',RT,'745,136,650,R,160,WY',1,'s'],['রাইট ভায়োলেট','rm16,46,950,180,DV,24;sm26,56,930,160,C,18;rx85,208,610,6,Z',RT,'740,136,620,R,154,WY',2,'e'],['জাতীয় বাংলা','rx96,60,894,170,EF,14;gd245,20,175,42,Y,বিশেষ;rx96,220,894,10,Y;ry970,68,12,144,W',LY,'250,147,650,L,148,WY',0,'s'],['কর্পোরেট ব্লু','rm96,46,894,180,W,12;rx96,46,16,180,B;rx252,208,620,8,NB;rx252,218,360,4,C',L1,'255,132,640,L,154,NB',2,'s'],['রেডিয়েশন গ্লো','rm84,46,906,180,DI,90;sm94,56,886,160,TC,80;rx255,208,580,6,C',LY,'255,136,640,L,154,WC',3,'p'],['আর্কিটেক্ট স্লেট','rx96,46,894,180,XS,8;sf108,58,870,156,L,4;rx96,46,24,180,A;cz942,136,14,0,A',LW,'255,136,610,L,154,WA',1,'-'],['এক্সক্লুসিভ গোল্ড','px100,60,860,170,D,30;gd245,20,255,42,YA,এক্সক্লুসিভ;px936,60,26,170,Y,14;pr972,60,12,170,A,14',LY,'250,147,620,L,148,WY',0,'s'],['ফাইনাল এডিশন','rx92,46,898,180,NS,14;rx92,216,898,10,RC;ry974,46,12,170,C;cz932,76,10,0,A',LW,'250,134,630,L,156,WL',4,'b'],['অ্যাম্বার ব্রডকাস্ট','',LY,T1+'WW',0,'-'],['মডার্ন পিল আপ','',LW,T1+'WW',0,'-'],['অ্যারো পিল ডার্ক','',LW,T1+'WW',0,'-'],['ফলো পিল সোশ্যাল','',LW,T1+'WW',0,'-'],['ফ্লোটিং সার্কেল','',LW,T1+'WW',0,'-'],['গ্লো ফলো প্রো','',LW,T1+'WW',0,'-']];
 const read=()=>{S={};ids.forEach(i=>S[i]=$(i).value);return S},clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>1-(1-v)**4,back=v=>1+2.6*(v-1)**3+1.6*(v-1)**2;
-const PAL=()=>({R:S.cR,G:S.cG,W:S.cW,K:S.cK,M:'#7d070d',F:'#0b5c33',Y:'#ecc04e',H:'#262a31',P:'#eceff3',Q:S.bg?'#f4f6fa':'rgba(255,255,255,.84)'});
+const PAL=()=>({R:S.cR,G:S.cG,W:S.cW,K:S.cK,M:'#7d070d',F:'#0b5c33',Y:'#ecc04e',H:'#262a31',P:'#eceff3',Q:S.bg?'#f4f6fa':'rgba(255,255,255,.84)',N:'#0B1F3A',B:'#1D4ED8',C:'#06B6D4',I:'#4F46E5',V:'#7C3AED',T:'#0D9488',E:'#022C22',O:'#EA580C',A:'#F59E0B',S:'#0F172A',L:'#E2E8F0',Z:'#D946EF',D:'#18181B',U:'#1E3A5F',J:'#9333EA',X:'#334155',q:S.bg?'#0f172a':'rgba(15,23,42,.88)'});
 const ICON={m:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8',p:'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.500-7 12-7 12M12 7a2 2 0 1 0 0 4a2 2 0 1 0 0-4',c:'M3 7h12v10H3zM15 10l6-3v10l-6-3',s:'M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200-5.600-3.200-5.600 3.200 1.300-6.200L3 9.500l6.300-.7z',b:'M13 2L4 14h6l-1 8 10-13h-6z',g:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c-5 5-5 13 0 18c5-5 5-13 0-18',q:'M5 17c3-1 4-3 4-6H5V6h6v6c0 4-2 6-5 7zM15 17c3-1 4-3 4-6h-4V6h6v6c0 4-2 6-5 7z'};
 const FONTS=['Hind Siliguri','Anek Bangla','Noto Sans Bengali','Baloo Da 2','Noto Serif Bengali','Tiro Bangla'];
 let F='Hind Siliguri';
@@ -2122,10 +2122,10 @@ function shape(kind,x,y,w,h,c,e){const f=paint(c,x,w);g.fillStyle=g.strokeStyle=
  else if(kind=='n'){const k=+e||50;poly(f,x,y,x+w,y,x+w-k,y+h/2,x+w,y+h,x,y+h)}else if(kind=='c'){g.arc(x,y,w,0,7);h?(g.lineWidth=h,g.stroke()):g.fill()}
  else if(kind=='d'){for(let i=0;i<w;i+=18)for(let j=0;j<h;j+=18){g.beginPath();g.arc(x+i,y+j,3.500,0,7);g.fill()}}
  else if(kind=='i'){g.save();g.translate(x,y);g.scale(w/24,w/24);g.lineWidth=2;g.lineJoin=g.lineCap='round';const q=new Path2D(ICON[e]);'sbq'.includes(e)?g.fill(q):g.stroke(q);g.restore()}
- else if(kind=='g'){g.roundRect(x,y,w,h,8);g.fill();g.save();g.textAlign='center';g.textBaseline='middle';fit(e,h*.62,w-20,700);g.fillStyle=c[0]=='W'||c[0]=='Y'?S.cK:S.cW;g.fillText(e,x+w/2,y+h/2+3);g.restore()}}
+ else if(kind=='g'){g.roundRect(x,y,w,h,8);g.fill();g.save();g.textAlign='center';g.textBaseline='middle';fit(e,h*.62,w-20,700);g.fillStyle='WYALPC'.includes(c[0])?S.cK:S.cW;g.fillText(e,x+w/2,y+h/2+3);g.restore()}}
 const SH='rpan',TICK=T.findIndex(t=>t[0]=='টিকার বার');
 function parts(n){return T[n][1].split(';').map(s=>{const a=s.slice(2).split(',');return{k:s[0],x:+a[0],y:+a[1],w:+a[2],h:+a[3],e:a[5]}})}
-function panel(n){const L=parts(n).filter(l=>SH.includes(l.k)),A=Math.max(...L.map(l=>l.w*l.h));return L.filter(l=>l.w*l.h>=A*.7).pop()}
+function panel(n){if(n>=84)return{k:'r',x:40,y:50,w:930,h:178,e:80};const L=parts(n).filter(l=>SH.includes(l.k)),A=Math.max(...L.map(l=>l.w*l.h));return L.filter(l=>l.w*l.h>=A*.7).pop()}
 const pad=l=>l.k=='r'?Math.max(26,(+l.e||0)*.45):(l.e===undefined?(l.k=='p'?40:50):+l.e)+20;
 function words(n,t,D,style){const [,,lg,tx,,fx]=T[n],[x,y,w,al,mh,c,ys]=tx.split(','),Y=ys&&ys.split('|'),P=PAL(),[lx,,lr]=lg.split(',').map(Number),m=panel(n),L=parts(n);
  let X=+x,W=+w,left=al=='L'?X:al=='R'?X-W:X-W/2,right=left+W;const edge=lr*S.logoSize/100+18;
@@ -2154,9 +2154,298 @@ function effect(fx,t,[bx,by,bw,bh],lx,ly,r){const P=PAL();g.save();
  if(fx=='k')for(let i=0;i<7;i++){const s=Math.max(0,Math.sin(t*3+i*2.3))*24;shape('i',bx+40+(i*347)%(bw-60)-s/2,by+(i%2?bh-4:4)-s/2,s,0,'Y','s')}
  if(fx=='n'){const u=(t*.55)%1;shape('r',bx+(bw-160)*u,by+bh-6,160,6,'Y',3)}
  g.restore()}
-function card(n,t,D,still){const [name,layers,lg,tx,style,fx]=T[n],L=layers.split(';');F=S.font||FONTS[n%6];
+function customCard(n,t,D,still){
+  F=S.font||FONTS[0];
+  const P=PAL();
+  const inP=still?1:clamp(t/0.75);
+  const outP=still?1:clamp((D-0.1-t)/0.55);
+  const q=Math.min(inP,outP);
+  if(q<=0)return;
+  const e=ease(q), bk=still?1:back(clamp(t/0.65));
+  const pillIn=still?1:ease(clamp((t-0.1)/0.7));
+  const pillE=Math.min(pillIn,outP);
+  const btnIn=still?1:back(clamp((t-0.32)/0.55));
+  const btnA=still?1:clamp((t-0.25)/0.3)*outP;
+  const txtIn=still?1:ease(clamp((t-0.26)/0.6))*outP;
+  const pulse=still?0.65:0.5+0.5*Math.sin(t*3.8);
+  const isEng=/[a-zA-Z]/.test(S.name);
+  const showExtra=S.showBadge!='0', customTag=(S.badgeText||'').trim(); const followTxt=customTag||(isEng?'Follow':'ফলো');
+  const DARK='#13161B', BLUE='#0057FF', BLUE2='#2B7BFF';
+
+  const drawLogo=(cx0,cy0,rBase,ringColor)=>{
+    const R=rBase*S.logoSize/100;
+    g.save();
+    if(S.shadow=='1'){g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=18*o_s;g.shadowOffsetY=5*o_s}
+    g.fillStyle=ringColor||'#ffffff';
+    g.beginPath();g.arc(cx0,cy0,R+4,0,7);g.fill();
+    g.restore();
+    g.save();
+    g.imageSmoothingQuality='high';
+    const full=S.lshape=='orig';
+    if(full){g.fillStyle='#ffffff';g.beginPath();g.arc(cx0,cy0,R,0,7);g.fill()}
+    else{g.beginPath();g.arc(cx0,cy0,R,0,7);g.clip()}
+    const iw=logo.naturalWidth||1,ih=logo.naturalHeight||1;
+    const k=full?2*R*0.92/Math.hypot(iw,ih):2*R/Math.min(iw,ih);
+    g.drawImage(logo,cx0-iw*k/2,cy0-ih*k/2,iw*k,ih*k);
+    g.restore();
+  };
+
+  const drawChevCircle=(cx0,cy0,r,dir,sc,glowAmt)=>{
+    if(sc<=0.01)return;
+    g.save();
+    g.translate(cx0,cy0);
+    g.scale(sc,sc);
+    if(glowAmt>0){
+      const gg=g.createRadialGradient(0,0,r*0.5,0,0,r+24+glowAmt*10);
+      gg.addColorStop(0,'rgba(0,87,255,.52)');
+      gg.addColorStop(1,'rgba(0,87,255,0)');
+      g.fillStyle=gg;
+      g.beginPath();g.arc(0,0,r+24+glowAmt*10,0,7);g.fill();
+    }
+    const bg=g.createLinearGradient(-r,-r,r,r);
+    bg.addColorStop(0,BLUE2);bg.addColorStop(1,BLUE);
+    g.fillStyle=bg;
+    g.beginPath();g.arc(0,0,r,0,7);g.fill();
+    const bob=still?0:Math.sin(t*4.6)*3.2;
+    g.translate(dir=='r'?bob:0,dir=='u'?-bob:0);
+    g.strokeStyle='#FFFFFF';g.lineWidth=Math.max(4,r*0.13);g.lineCap='round';g.lineJoin='round';
+    const d=r*0.26;
+    g.beginPath();
+    if(dir=='u'){g.moveTo(-d*1.15,d*0.55);g.lineTo(0,-d*0.6);g.lineTo(d*1.15,d*0.55)}
+    else{g.moveTo(-d*0.45,-d*1.15);g.lineTo(d*0.65,0);g.lineTo(-d*0.45,d*1.15)}
+    g.stroke();
+    g.restore();
+  };
+
+  const drawFollowBtn=(bx,by,bw,bh,sc,glowAmt)=>{
+    if(btnA<=0.01)return;
+    g.save();
+    g.globalAlpha*=btnA;
+    const mx=bx+bw/2,my=by+bh/2;
+    g.translate(mx,my);
+    const s2=Math.max(0.1,sc*(still?1:(1+pulse*0.03)));
+    g.scale(s2,s2);
+    g.translate(-mx,-my);
+    // Double soft neon blue glow halo
+    g.save();
+    g.shadowColor='rgba(0,102,255,'+(0.58+glowAmt*0.32)+')';
+    g.shadowBlur=(26+glowAmt*16)*o_s;
+    const fg=g.createLinearGradient(bx,by,bx+bw,by+bh);
+    fg.addColorStop(0,'#2979FF');fg.addColorStop(1,'#0047E8');
+    g.fillStyle=fg;
+    g.beginPath();g.roundRect(bx,by,bw,bh,bh/2);g.fill();
+    g.restore();
+    // Subtle inner highlight top
+    g.fillStyle='rgba(255,255,255,.16)';
+    g.beginPath();g.roundRect(bx+8,by+5,bw-16,bh*0.38,bh/4);g.fill();
+    // Crisp text
+    g.textAlign='center';g.textBaseline='middle';
+    fit(followTxt,bh*0.46,bw-24,700);
+    g.fillStyle='#FFFFFF';
+    g.fillText(followTxt,mx,my+2);
+    g.restore();
+  };
+
+  const drawText=(x,w,cy,nameSz,roleSz,nameCol,roleCol)=>{
+    const dx=+S.tX, dy=+S.tY;
+    g.save();
+    g.globalAlpha*=txtIn;
+    const slideX=still?0:(1-txtIn)*26;
+    g.textAlign='left';g.textBaseline='middle';
+    const nm=S.name.trim(), rl=S.role.trim();
+    const ns=nameSz*S.sName/100, rs=roleSz*S.sRole/100;
+    const hasR=!!rl;
+    const gap=hasR?(ns*0.48+rs*0.58+6):0;
+    const ny=cy-(hasR?gap*0.42:0)+dy;
+    const ry=cy+(hasR?gap*0.62:0)+dy;
+    if(nm){fit(nm,ns,w,700);g.fillStyle=nameCol;g.fillText(nm,x+dx+slideX,ny)}
+    if(hasR){fit(rl,rs,w,500);g.fillStyle=roleCol;g.fillText(rl,x+dx+slideX,ry)}
+    g.restore();
+  };
+
+  if(n==84){
+    // 85. অ্যাম্বার ব্রডকাস্ট (Warm Orange/Espresso Swoop Lower-Third)
+    const tabH=56, tabY=78+(still?0:(1-pillE)*52);
+    const barY=130, barH=104, barX=26, barMaxW=970;
+    const curW=still?barMaxW:barMaxW*e;
+    g.save();
+    // Upper warm orange pill tab ("Now Ministering" / S.third or S.role)
+    if(showExtra&&pillE>0.02){
+      g.save();
+      g.globalAlpha*=pillE;
+      g.beginPath();
+      g.roundRect(142,tabY,470,tabH+12,[16,52,0,0]);
+      g.clip();
+      const tg=g.createLinearGradient(142,0,612,0);
+      tg.addColorStop(0,'#FF9E32');tg.addColorStop(0.55,'#FF7812');tg.addColorStop(1,'#FF5B00');
+      g.fillStyle=tg;g.fillRect(142,tabY,470,tabH+12);
+      const tabTxt=(customTag||S.third.trim()||S.role.trim()||'লাইভ সম্প্রচার');
+      g.textAlign='left';g.textBaseline='middle';
+      fit(tabTxt,31*S.sThird/100,370,500);
+      g.fillStyle='rgba(255,255,255,.96)';
+      g.fillText(tabTxt,238+ +S.tX,tabY+tabH*0.52);
+      g.restore();
+    }
+    // Bottom thin shadow strip
+    g.fillStyle='rgba(20,8,2,.28)';
+    g.beginPath();g.roundRect(barX,barY+barH-4,Math.max(40,curW),7,[0,0,8,0]);g.fill();
+    // Main curved swoop espresso -> fiery orange -> cream bar
+    g.save();
+    g.beginPath();
+    g.moveTo(barX,barY);
+    g.lineTo(barX+Math.max(60,curW-76),barY);
+    g.quadraticCurveTo(barX+Math.max(60,curW-8),barY,barX+curW,barY+barH);
+    g.lineTo(barX,barY+barH);
+    g.closePath();
+    g.clip();
+    const bg=g.createLinearGradient(barX,0,barX+barMaxW,0);
+    bg.addColorStop(0,'#230A01');bg.addColorStop(0.28,'#4D1602');bg.addColorStop(0.52,'#E84D00');
+    bg.addColorStop(0.76,'#FF7E1B');bg.addColorStop(0.92,'#F7C5A0');bg.addColorStop(1,'#FBEFE7');
+    g.fillStyle=bg;g.fillRect(barX,barY,barMaxW,barH);
+    // Animated diagonal golden light streaks sweeping across orange section
+    const sweep=still?0.42:((t*0.28)%1);
+    for(let i=0;i<3;i++){
+      const sx=barX+320+((sweep+i*0.33)%1)*520-120;
+      const sg=g.createLinearGradient(sx,barY+barH,sx+150,barY);
+      sg.addColorStop(0,'rgba(255,215,120,0)');
+      sg.addColorStop(0.5,i==1?'rgba(255,255,255,.42)':'rgba(255,190,80,.35)');
+      sg.addColorStop(1,'rgba(255,215,120,0)');
+      g.fillStyle=sg;
+      g.beginPath();g.moveTo(sx-70,barY+barH);g.lineTo(sx+28,barY+barH);g.lineTo(sx+160,barY);g.lineTo(sx+62,barY);g.closePath();g.fill();
+    }
+    // Crisp bold text inside main bar
+    g.globalAlpha*=txtIn;
+    const rolePrefix=(!showExtra||S.third.trim())?S.role.trim():'';
+    const nm=S.name.trim();
+    const tx0=240+ +S.tX, ty=barY+barH*0.54+ +S.tY;
+    g.textAlign='left';g.textBaseline='middle';
+    let nx=tx0;
+    if(rolePrefix){
+      fit(rolePrefix,28*S.sRole/100,190,600);
+      g.fillStyle='rgba(255,245,235,.94)';
+      g.fillText(rolePrefix,tx0,ty+4);
+      nx=tx0+g.measureText(rolePrefix).width+16;
+    }
+    if(nm){
+      fit(nm,56*S.sName/100,Math.max(220,barX+barMaxW-nx-95),700);
+      g.fillStyle='#FFFFFF';
+      g.shadowColor='rgba(40,12,0,.35)';g.shadowBlur=6;
+      g.fillText(nm,nx,ty);
+      g.shadowBlur=0;
+    }
+    g.restore();
+    // Large left logo popping up smoothly above bar
+    if(btnA>0.02){
+      g.save();
+      const lsc=still?1:Math.max(0.2,bk);
+      g.translate(128,142);g.scale(lsc,lsc);g.translate(-128,-142);
+      drawLogo(128,142,84,'#FF8C1A');
+      g.restore();
+    }
+    g.restore();
+    return;
+  }
+
+  if(n==85){
+    // 86. মডার্ন পিল আপ (Dark Obsidian Capsule + Right Electric Blue ^ Circle)
+    const px=36, py=50, pw=938, ph=176;
+    const cw=still?pw:176+(pw-176)*pillE;
+    g.save();
+    if(S.shadow=='1'){g.shadowColor='rgba(0,0,0,.36)';g.shadowBlur=22*o_s;g.shadowOffsetY=8*o_s}
+    g.fillStyle=DARK;g.beginPath();g.roundRect(px,py,cw,ph,ph/2);g.fill();
+    g.restore();
+    g.save();g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=2;g.beginPath();g.roundRect(px+1,py+1,cw-2,ph-2,ph/2);g.stroke();g.restore();
+    if(btnA>0.02){
+      g.save();g.translate(126,138);g.scale(Math.max(0.2,btnIn),Math.max(0.2,btnIn));g.translate(-126,-138);
+      drawLogo(126,138,60,'rgba(255,255,255,.22)');g.restore();
+    }
+    g.save();g.beginPath();g.roundRect(px,py,cw,ph,ph/2);g.clip();
+    drawText(214,566,138,54,30,'#FFFFFF','rgba(226,232,240,.85)');
+    g.restore();
+    drawChevCircle(px+cw-90,138,60,'u',btnIn,pulse);
+    return;
+  }
+
+  if(n==86){
+    // 87. অ্যারো পিল ডার্ক (Left Floating Electric Blue > Circle + Dark Capsule)
+    const px=112, py=56, pw=862, ph=164;
+    const cw=still?pw:164+(pw-164)*pillE;
+    g.save();
+    if(S.shadow=='1'){g.shadowColor='rgba(0,0,0,.36)';g.shadowBlur=22*o_s;g.shadowOffsetY=8*o_s}
+    g.fillStyle=DARK;g.beginPath();g.roundRect(px,py,cw,ph,ph/2);g.fill();
+    g.restore();
+    g.save();g.beginPath();g.roundRect(px,py,cw,ph,ph/2);g.clip();
+    drawText(202,598,138,52,29,'#FFFFFF','rgba(226,232,240,.85)');
+    g.restore();
+    if(btnA>0.02){
+      g.save();g.translate(px+cw-78,138);g.scale(Math.max(0.2,btnIn),Math.max(0.2,btnIn));g.translate(-(px+cw-78),-138);
+      drawLogo(px+cw-78,138,48,BLUE);g.restore();
+    }
+    drawChevCircle(112,138,66,'r',bk,pulse);
+    return;
+  }
+
+  if(n==87){
+    // 88. ফলো পিল সোশ্যাল (Logo + Blue Ring + Small > Badge + Glowing Follow Pill)
+    const px=112, py=56, pw=868, ph=164;
+    const cw=still?pw:164+(pw-164)*pillE;
+    g.save();
+    if(S.shadow=='1'){g.shadowColor='rgba(0,0,0,.38)';g.shadowBlur=22*o_s;g.shadowOffsetY=8*o_s}
+    g.fillStyle=DARK;g.beginPath();g.roundRect(px,py,cw,ph,ph/2);g.fill();
+    g.restore();
+    g.save();g.beginPath();g.roundRect(px,py,cw,ph,ph/2);g.clip();
+    drawText(202,showExtra?506:724,138,50,28,'#FFFFFF','rgba(226,232,240,.85)');
+    g.restore();
+    if(showExtra)drawFollowBtn(732,99,200,78,btnIn,pulse);
+    if(q>0.02){
+      g.save();g.translate(112,138);g.scale(Math.max(0.2,bk),Math.max(0.2,bk));g.translate(-112,-138);
+      drawLogo(112,138,62,BLUE);
+      g.restore();
+      drawChevCircle(158,180,24,'r',btnIn,pulse*0.7);
+    }
+    return;
+  }
+
+  if(n==88){
+    // 89. ফ্লোটিং সার্কেল (Top-Left Hovering Blue > Circle + Dark Capsule)
+    const px=40, py=76, pw=928, ph=152;
+    const cw=still?pw:152+(pw-152)*pillE;
+    const bob=still?0:Math.sin(t*3.1)*5;
+    g.save();
+    if(S.shadow=='1'){g.shadowColor='rgba(0,0,0,.36)';g.shadowBlur=22*o_s;g.shadowOffsetY=8*o_s}
+    g.fillStyle=DARK;g.beginPath();g.roundRect(px,py,cw,ph,ph/2);g.fill();
+    g.restore();
+    g.save();g.beginPath();g.roundRect(px,py,cw,ph,ph/2);g.clip();
+    drawText(238,566,152,50,28,'#FFFFFF','rgba(226,232,240,.85)');
+    g.restore();
+    if(btnA>0.02){
+      g.save();g.translate(px+cw-76,152);g.scale(Math.max(0.2,btnIn),Math.max(0.2,btnIn));g.translate(-(px+cw-76),-152);
+      drawLogo(px+cw-76,152,46,'rgba(255,255,255,.28)');g.restore();
+    }
+    drawChevCircle(152,78+bob,56,'r',bk,pulse);
+    return;
+  }
+
+  if(n==89){
+    // 90. গ্লো ফলো প্রো (Wide Dark Capsule + Left Blue > Circle + Wide Glowing Follow Button)
+    const px=108, py=54, pw=876, ph=168;
+    const cw=still?pw:168+(pw-168)*pillE;
+    g.save();
+    if(S.shadow=='1'){g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=24*o_s;g.shadowOffsetY=8*o_s}
+    g.fillStyle=DARK;g.beginPath();g.roundRect(px,py,cw,ph,ph/2);g.fill();
+    g.restore();
+    g.save();g.strokeStyle='rgba(255,255,255,.06)';g.lineWidth=2;g.beginPath();g.roundRect(px+1,py+1,cw-2,ph-2,ph/2);g.stroke();g.restore();
+    g.save();g.beginPath();g.roundRect(px,py,cw,ph,ph/2);g.clip();
+    drawText(198,showExtra?494:728,138,52,29,'#FFFFFF','rgba(226,232,240,.85)');
+    g.restore();
+    if(showExtra)drawFollowBtn(712,96,230,84,btnIn,0.3+pulse*0.7);
+    drawChevCircle(108,138,66,'r',bk,pulse);
+    return;
+  }
+}
+function card(n,t,D,still){if(n>=84){customCard(n,t,D,still);return}const [name,layers,lg,tx,style,fx]=T[n],L=layers.split(';');F=S.font||FONTS[n%6];
  let main=null,area=0;
- L.forEach((s,i)=>{const kind=s[0],an=s[1],[x,y,w,h,c,e]=s.slice(2).split(',').map((v,j)=>j<4?+v:v),d=i*.09;
+ L.forEach((s,i)=>{const kind=s[0],an=s[1],[x,y,w,h,c,e0]=s.slice(2).split(',').map((v,j)=>j<4?+v:v),d=i*.09;if(kind=='g'&&S.showBadge=='0')return;const e=(kind=='g'&&S.badgeText&&S.badgeText.trim())?S.badgeText.trim():e0;
   if(('rpan'.includes(kind))&&w*h>area){area=w*h;main=[x,y,w,h]}
   const q=still?1:Math.min(clamp((t-d)/.65),clamp((D-.1-t-(L.length-i)*.03)/.45));if(q<=0)return;const v=ease(q),cx0=kind=='c'?x:x+w/2,cy0=kind=='c'?y:y+(kind=='i'?w:h)/2;g.save();
   if(an=='l')g.translate(-1100*(1-v),0);if(an=='r')g.translate(1100*(1-v),0);if(an=='u')g.translate(0,90*(1-v));if(an=='d')g.translate(0,-90*(1-v));if('udf'.includes(an))g.globalAlpha*=v;
@@ -2193,7 +2482,7 @@ function enter(m,q,R){const e=ease(q),v=1-e,Z=R+12,z=s=>g.scale(s,s),A=a=>g.glob
  mark(R)}
 function layout(){const [W,H]=S.frame=='h'?[1920,1080]:[1080,1920],k=S.size/100,f=S.mode=='big'?.65+.28*k:.25+.15*k,w=W*f,s=w/1000,m=W*.035;
  return{W,H,f,s,w,x:S.pos=='l'?m:S.pos=='r'?W-m-w:(W-w)/2,y:H-260*s-(S.frame=='h'?H*.07:H*.16)}}
-function exportRect(){const o=layout();if(S.crop!='card')return{...o,outW:o.W,outH:o.H,ox:0,oy:0};const x0=Math.max(0,Math.floor(o.x-36*o.s)),y0=Math.max(0,Math.floor(o.y-26*o.s));const x1=Math.min(o.W,Math.ceil(o.x+1064*o.s)),y1=Math.min(o.H,Math.ceil(o.y+294*o.s));let outW=Math.max(2,x1-x0),outH=Math.max(2,y1-y0);if(outW%2)outW=Math.max(2,outW-1);if(outH%2)outH=Math.max(2,outH-1);return{...o,outW,outH,ox:x0,oy:y0}}
+function exportRect(){const o=layout();if(S.crop!='card')return{...o,outW:o.W,outH:o.H,ox:0,oy:0};const x0=Math.max(0,Math.floor(o.x-36*o.s)),y0=Math.max(0,Math.floor(o.y-36*o.s));const x1=Math.min(o.W,Math.ceil(o.x+1064*o.s)),y1=Math.min(o.H,Math.ceil(o.y+294*o.s));let outW=Math.max(2,x1-x0),outH=Math.max(2,y1-y0);if(outW%2)outW=Math.max(2,outW-1);if(outH%2)outH=Math.max(2,outH-1);return{...o,outW,outH,ox:x0,oy:y0}}
 function render(t){const r=exportRect(),D=+S.dur,a=S.anim;if(cv.width!=r.outW||cv.height!=r.outH){cv.width=r.outW;cv.height=r.outH}g=cx;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,r.outW,r.outH);if(S.bg){g.fillStyle=S.bg;g.fillRect(0,0,r.outW,r.outH)}
  const p=Math.min(clamp(t/.9),clamp((D-.1-t)/.7)),e=ease(p),own=a=='own';if(!own&&p<=0)return;g.save();g.translate(r.x-r.ox,r.y-r.oy);g.scale(r.s,r.s);o_s=r.s;
@@ -2212,10 +2501,10 @@ async function fonts(){const s=S.name+S.role+S.third+'ব্রেকিং ন�
 async function update(replay){read();await fonts();const o=exportRect();$('sv').textContent='প্রস্থের '+Math.round(o.f*100).toLocaleString('bn')+'%';
  const dim=o.outW.toLocaleString('bn')+'×'+o.outH.toLocaleString('bn')+'px';
  $('warn').textContent=S.bg=='#00FF00'?`সতর্কতা: সবুজ স্ক্রিন কী করলে কার্ডের সবুজ অংশও কেটে যেতে পারে। আউটপুট: ${dim}`:S.bg?`নীল কী করলে কার্ডে নীল রং রাখবেন না। আউটপুট: ${dim} (MP4 ৩০fps)`:`স্বচ্ছ ব্যাকগ্রাউন্ড (কোনো রং ছাড়া) · আউটপুট: ${dim} · WebM (VP9, ২৫ Mbps ফুল কোয়ালিটি)।`;
- try{localStorage.setItem(KEY,JSON.stringify({...S,tpl}))}catch(e){}if(replay)start=performance.now();thumbs()}
+ if($('badgeText'))$('badgeText').disabled=S.showBadge=='0';try{localStorage.setItem(KEY,JSON.stringify({...S,tpl}))}catch(e){}if(replay)start=performance.now();thumbs()}
 function loop(n){if(!busy&&S){const D=+S.dur;render(((n-start)/1000)%(D+.4));if(n-lastThumbAt>=33){lastThumbAt=n;const kids=$('gal').children;if(visThumbs.size){visThumbs.forEach(idx=>drawThumb(kids[idx],idx,n))}else{for(let idx=0;idx<kids.length;idx++)drawThumb(kids[idx],idx,n)}}}requestAnimationFrame(loop)}
 function save(blob,ext){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`name-card-${tpl+1}.${ext}`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-const say=m=>$('msg').textContent=m,lock=v=>{busy=v;document.querySelectorAll('button,input,select').forEach(e=>e.disabled=v)};
+const say=m=>$('msg').textContent=m,lock=v=>{busy=v;document.querySelectorAll('button,input,select').forEach(e=>e.disabled=v);if(!v&&$('badgeText')&&$('showBadge'))$('badgeText').disabled=$('showBadge').value=='0'};
 $('png').onclick=async()=>{lock(true);try{await fonts();render(S.dur/2);const b=await new Promise(r=>cv.toBlob(r,'image/png'));save(b,'png');say('PNG তৈরি হয়েছে।')}finally{lock(false);start=performance.now()-2000}};
 async function mp4(){if(!window.VideoEncoder)return null;const{width,height}=cv;let cfg;
  for(const codec of['avc1.640033','avc1.640028','avc1.4d0028','avc1.420028']){const c={codec,width,height,bitrate:20e6,framerate:30};if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}
@@ -2239,6 +2528,6 @@ $('up').addEventListener('change',ev=>{const f=ev.target.files[0];if(!f)return;c
 $('reset').onclick=()=>{try{localStorage.removeItem(LK)}catch(e){}$('up').value='';setLogo(DEF())};
 $('theme').addEventListener('input',()=>{[$('cR').value,$('cG').value]=$('theme').value.split(',');update()});
 ids.forEach(i=>$(i).addEventListener('input',()=>update(['anim','dur','pos','frame'].includes(i))));
-const thumbIO='IntersectionObserver' in window?new IntersectionObserver(es=>{es.forEach(e=>{const i=+e.target.dataset.idx;e.isIntersecting?visThumbs.add(i):visThumbs.delete(i)})},{root:$('gal'),rootMargin:'120px'}):null;T.forEach((t,n)=>{const b=document.createElement('button');b.dataset.idx=n;b.innerHTML='<canvas width="416" height="112"></canvas>'+t[0];b.onclick=()=>{tpl=n;update(true)};$('gal').append(b);if(thumbIO)thumbIO.observe(b)});
+const thumbIO='IntersectionObserver' in window?new IntersectionObserver(es=>{es.forEach(e=>{const i=+e.target.dataset.idx;e.isIntersecting?visThumbs.add(i):visThumbs.delete(i)})},{root:$('gal'),rootMargin:'120px'}):null;T.forEach((t,n)=>{const b=document.createElement('button');b.dataset.idx=n;b.innerHTML='<canvas width="416" height="112"></canvas>'+t[0];b.onclick=()=>{tpl=n;update(true)};$('gal').append(b);if(thumbIO)thumbIO.observe(b)});if($('tcnt'))$('tcnt').textContent=T.length.toLocaleString('bn');if($('tq'))$('tq').addEventListener('input',ev=>{const q=ev.target.value.trim().toLowerCase();let v=0;[...$('gal').children].forEach((b,n)=>{const ok=!q||T[n][0].toLowerCase().includes(q);b.style.display=ok?'':'none';if(ok)v++});if($('tcnt'))$('tcnt').textContent=v.toLocaleString('bn')});
 let L0=null;try{L0=localStorage.getItem('ss-logo')}catch(e){}logo.onload=()=>{$('hl').src=logo.src;update(true).then(()=>requestAnimationFrame(loop))};logo.src=L0||DEF();
 </script></body></html>
